@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+# Run the example
+# Usage: bin/example
+
+set -e
+
+echo "🚀 Running XML Parser Example..."
+echo "================================"
+echo ""
+
+bun run example.ts

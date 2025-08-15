@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# Run tests with optional watch mode
+# Usage: bin/test [--watch]
+
+set -e
+
+echo "🧪 Running XML Parser Tests..."
+echo "================================"
+
+if [ "$1" == "--watch" ]; then
+  echo "📺 Watch mode enabled"
+  bun test --watch
+else
+  bun test
+fi

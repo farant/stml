@@ -1,0 +1,37 @@
+{
+  "name": "xml-parser",
+  "version": "1.0.0",
+  "description": "A pure TypeScript XML parser built from scratch for Bun runtime",
+  "module": "index.ts",
+  "main": "dist/index.js",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "./bin/test",
+    "test:watch": "./bin/test --watch",
+    "build": "./bin/build",
+    "dev": "./bin/dev",
+    "example": "./bin/example",
+    "check": "./bin/check",
+    "clean": "./bin/clean",
+    "clean:full": "./bin/clean --full",
+    "ci": "./bin/ci",
+    "help": "./bin/help"
+  },
+  "keywords": [
+    "xml",
+    "parser",
+    "typescript",
+    "bun",
+    "dom",
+    "xml-parser"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

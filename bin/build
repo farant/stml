@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# Build the project
+# Usage: bin/build
+
+set -e
+
+echo "🔨 Building XML Parser..."
+echo "========================="
+
+# Create dist directory if it doesn't exist
+mkdir -p dist
+
+# Build the project using Bun
+echo "📦 Bundling TypeScript files..."
+bun build ./src/index.ts --outdir ./dist --target=node
+
+# Also create a minified browser version
+echo "🌐 Creating browser bundle..."
+bun build ./src/index.ts --outdir ./dist --target=browser --minify --outfile=xml-parser.min.js
+
+echo "✅ Build complete!"
+echo ""
+echo "Output files:"
+echo "  - dist/index.js (Node.js)"
+echo "  - dist/xml-parser.min.js (Browser)"

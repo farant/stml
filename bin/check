@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+# Run TypeScript type checking
+# Usage: bin/check
+
+set -e
+
+echo "🔍 Type Checking..."
+echo "==================="
+echo ""
+
+# Type check with TypeScript compiler
+echo "📝 Checking TypeScript types..."
+bunx tsc --noEmit
+
+echo ""
+echo "✅ Type checking passed!"

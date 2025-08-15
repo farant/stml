@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+# Clean build artifacts and temporary files
+# Usage: bin/clean
+
+set -e
+
+echo "🧹 Cleaning project..."
+echo "====================="
+echo ""
+
+# Remove dist directory
+if [ -d "dist" ]; then
+  echo "📁 Removing dist/"
+  rm -rf dist
+fi
+
+# Remove node_modules if --full flag is passed
+if [ "$1" == "--full" ]; then
+  if [ -d "node_modules" ]; then
+    echo "📦 Removing node_modules/"
+    rm -rf node_modules
+  fi
+  
+  if [ -f "bun.lockb" ]; then
+    echo "🔒 Removing bun.lockb"
+    rm bun.lockb
+  fi
+  
+  echo ""
+  echo "💡 Run 'bun install' to reinstall dependencies"
+fi
+
+# Remove any .log files
+echo "📄 Removing log files..."
+find . -name "*.log" -type f -delete 2>/dev/null || true
+
+echo ""
+echo "✅ Clean complete!"

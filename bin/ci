@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# Run all CI checks (tests, type checking, build)
+# Usage: bin/ci
+
+set -e
+
+echo "🚦 Running CI Pipeline..."
+echo "========================"
+echo ""
+
+# Type checking
+echo "Step 1/3: Type Checking"
+echo "-----------------------"
+./bin/check
+echo ""
+
+# Run tests
+echo "Step 2/3: Running Tests"
+echo "-----------------------"
+./bin/test
+echo ""
+
+# Build
+echo "Step 3/3: Building Project"
+echo "--------------------------"
+./bin/build
+echo ""
+
+echo "✅ All CI checks passed!"
