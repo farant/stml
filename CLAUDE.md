@@ -109,3 +109,70 @@ bun --hot ./index.ts
 ```
 
 For more information, read the Bun API docs in `node_modules/bun-types/docs/**.md`.
+
+## Project Documentation Guidelines
+
+### Error Tracking
+
+When you encounter any error during development, document it in `error_log.md`:
+1. Add the error message and context
+2. Once fixed, document how you resolved it
+3. This helps track common issues and their solutions
+
+Example:
+```markdown
+## Error: TypeScript verbatimModuleSyntax
+**Context:** Running `bun run check`
+**Error:** Type-only imports must use `import type`
+**Solution:** Changed all type-only imports to use `import type { ... }`
+```
+
+### Complications Documentation
+
+When something is more complicated than expected, document it in `complications.md`:
+1. Describe what you expected vs what actually happened
+2. Explain why it was more complex
+3. If you resolve it, create an Architecture Decision Record (ADR)
+
+Example:
+```markdown
+## CSS Selector Combinators Direction
+**Expected:** Left-to-right matching (div > span matches div then span)
+**Actual:** Right-to-left matching (find span first, then check parent)
+**Reason:** Performance optimization - reduces search space
+**Resolution:** Created ADR-002
+```
+
+### Architecture Decision Records (ADRs)
+
+When you resolve a complication or make a significant design decision:
+1. Create a new ADR file in `adr/` folder
+2. Use format: `adr/XXX-descriptive-name.md`
+3. Include: Context, Decision, Consequences, and Alternatives Considered
+
+This documentation approach helps maintain project knowledge and assists future development.
+
+### Changelog Documentation
+
+Maintain a `changelog.md` file and update it after each development session:
+1. Add a new entry with today's date and a descriptive title
+2. Include the user's request that prompted the changes
+3. List all changes made in bullet points
+4. Keep entries in reverse chronological order (newest first)
+
+Example:
+```markdown
+## 2025-08-15 - Comprehensive Error Handling Tests
+
+**User Request:** Add tests for error handling, malformed tags, etc.
+
+**Changes Made:**
+- Created tests/error-handling.test.ts with 57 new tests
+- Fixed TypeScript errors by importing NodeType enum
+- Updated CLAUDE.md with documentation guidelines
+- Rewrote example.ts to showcase all STML features
+
+**Tests:** All 181 tests passing
+```
+
+This chronological format helps maintain context for AI assistants and developers understanding the project's evolution.

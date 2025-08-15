@@ -71,3 +71,28 @@ The combinator logic is reversed - it's checking if ancestors/previous siblings 
 - These checks prevent TypeScript's strict null checking from flagging potential undefined access
 
 ---
+
+## 2025-08-15 - NodeType Enum Import Errors in Error Handling Tests
+
+**Command**: `bun run check`
+
+**Errors**:
+Multiple TypeScript errors in `tests/error-handling.test.ts`:
+- `error TS2345: Argument of type '"Text"' is not assignable to parameter of type 'NodeType'`
+- `error TS2345: Argument of type '"Comment"' is not assignable to parameter of type 'NodeType'`
+- `error TS2345: Argument of type '"ProcessingInstruction"' is not assignable to parameter of type 'NodeType'`
+- `error TS2345: Argument of type '"DocType"' is not assignable to parameter of type 'NodeType'`
+
+**Root Cause**:
+The test file was comparing node types using string literals instead of the NodeType enum values.
+
+**Solution**: ✅ Fixed
+1. Added import for NodeType enum: `import { NodeType } from '../src/types';`
+2. Changed all string literal comparisons to use enum values:
+   - `'Text'` → `NodeType.Text`
+   - `'Comment'` → `NodeType.Comment`
+   - `'ProcessingInstruction'` → `NodeType.ProcessingInstruction`
+   - `'DocType'` → `NodeType.DocType`
+3. Also converted StmlParser and Tokenizer imports to type-only imports since they weren't used at runtime
+
+---
