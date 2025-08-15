@@ -69,16 +69,6 @@ describe('STML Parser', () => {
     expect((root.children[0] as any).content).toBe(' This is a comment ');
   });
 
-  test('should parse CDATA sections', () => {
-    const xml = '<root><![CDATA[<html>Some HTML</html>]]></root>';
-    const parser = new StmlParser(xml);
-    const doc = parser.parse();
-    
-    expect(doc.rootElement).toBeDefined();
-    const root = doc.rootElement!;
-    expect(root.children[0]?.type).toBe(NodeType.CData);
-    expect((root.children[0] as any).content).toBe('<html>Some HTML</html>');
-  });
 
   test('should parse processing instructions', () => {
     const xml = '<?xml version="1.0" encoding="UTF-8"?><root>data</root>';
@@ -178,7 +168,6 @@ describe('STML Parser', () => {
           <custom:metadata>
             <custom:timestamp>2024-01-01</custom:timestamp>
           </custom:metadata>
-          <![CDATA[Some raw data: <>&"']]>
         </body>
       </note>`;
     

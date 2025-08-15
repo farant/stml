@@ -3,7 +3,6 @@ export enum NodeType {
   Element = 'Element',
   Text = 'Text',
   Comment = 'Comment',
-  CData = 'CData',
   ProcessingInstruction = 'ProcessingInstruction',
   DocType = 'DocType'
 }
@@ -28,6 +27,8 @@ export interface ElementNode extends StmlNode {
   namespace?: string;
   namespacePrefix?: string;
   isRawContent?: boolean;
+  isFragment?: boolean;
+  fragmentId?: string;
 }
 
 export interface TextNode extends StmlNode {
@@ -37,11 +38,6 @@ export interface TextNode extends StmlNode {
 
 export interface CommentNode extends StmlNode {
   type: NodeType.Comment;
-  content: string;
-}
-
-export interface CDataNode extends StmlNode {
-  type: NodeType.CData;
   content: string;
 }
 
@@ -61,6 +57,5 @@ export type AnyStmlNode =
   | ElementNode
   | TextNode
   | CommentNode
-  | CDataNode
   | ProcessingInstructionNode
   | DocTypeNode;

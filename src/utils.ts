@@ -38,7 +38,13 @@ export function getElementsByTagName(node: AnyStmlNode, tagName: string): Elemen
 
 export function getElementById(node: AnyStmlNode, id: string): ElementNode | null {
   if (isElement(node)) {
+    // Check regular id attribute
     if (node.attributes.get('id') === id) {
+      return node;
+    }
+    
+    // For fragments, also check the fragmentId
+    if (node.isFragment && node.fragmentId === id) {
       return node;
     }
     
@@ -69,51 +75,160 @@ export function getTextContent(node: AnyStmlNode): string {
 }
 
 export function toStmlString(node: AnyStmlNode, indent: number = 0): string {
+  return serializeNode(node, indent, 'stml');
+}
+
+export function toXmlString(node: AnyStmlNode, indent: number = 0): string {
+  return serializeNode(node, indent, 'xml');
+}
+
+/**
+ * Get the outer HTML/STML of a node (includes the node itself)
+ */
+export function getOuterStml(node: AnyStmlNode): string {
+  return toStmlString(node, 0);
+}
+
+export function getOuterXml(node: AnyStmlNode): string {
+  return toXmlString(node, 0);
+}
+
+/**
+ * Get the inner HTML/STML of a node (only its children)
+ */
+export function getInnerStml(node: AnyStmlNode): string {
+  if (!('children' in node)) {
+    return '';
+  }
+  
+  const elementNode = node as ElementNode | DocumentNode;
+  return elementNode.children
+    .map(child => toStmlString(child, 0))
+    .join('');
+}
+
+export function getInnerXml(node: AnyStmlNode): string {
+  if (!('children' in node)) {
+    return '';
+  }
+  
+  const elementNode = node as ElementNode | DocumentNode;
+  return elementNode.children
+    .map(child => toXmlString(child, 0))
+    .join('');
+}
+
+function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'): string {
   const spaces = '  '.repeat(indent);
   
   switch (node.type) {
     case NodeType.Document:
-      return node.children.map(child => toStmlString(child, indent)).join('\n');
+      return node.children.map(child => serializeNode(child, indent, mode)).join('\n');
       
     case NodeType.Element:
       const attrs = Array.from(node.attributes.entries())
         .map(([key, value]) => {
           // Handle boolean attributes
-          if (value === 'true') {
+          if (value === 'true' && mode === 'stml') {
             return key;
           }
           return `${key}="${escapeStml(value)}"`;
         })
         .join(' ');
       
-      const openTag = `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}${node.isRawContent ? '!' : ''}`;
+      // Handle fragment tags specially
+      if (node.isFragment) {
+        if (mode === 'xml') {
+          // In XML mode, use stml:fragment with id attribute
+          const xmlTag = 'stml:fragment';
+          let xmlAttrs = attrs;
+          if (node.fragmentId) {
+            // Add id as a regular attribute in XML mode
+            const idAttr = `id="${node.fragmentId}"`;
+            xmlAttrs = xmlAttrs ? `${idAttr} ${xmlAttrs}` : idAttr;
+          }
+          
+          if (node.children.length === 0) {
+            return `${spaces}<${xmlTag}${xmlAttrs ? ' ' + xmlAttrs : ''}/>`;
+          }
+          
+          const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
+          
+          if (hasTextOnly) {
+            const content = node.children.map(child => serializeNode(child, 0, mode)).join('');
+            return `${spaces}<${xmlTag}${xmlAttrs ? ' ' + xmlAttrs : ''}>${content}</${xmlTag}>`;
+          }
+          
+          const children = node.children
+            .map(child => serializeNode(child, indent + 1, mode))
+            .join('\n');
+          
+          return `${spaces}<${xmlTag}${xmlAttrs ? ' ' + xmlAttrs : ''}>\n${children}\n${spaces}</${xmlTag}>`;
+        } else {
+          // STML mode - use fragment syntax
+          const fragmentTag = node.fragmentId ? `#${node.fragmentId}` : '#';
+          
+          if (node.children.length === 0) {
+            return `${spaces}<${fragmentTag}${attrs ? ' ' + attrs : ''}/>`;
+          }
+          
+          const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
+          
+          if (hasTextOnly) {
+            const content = node.children.map(child => serializeNode(child, 0, mode)).join('');
+            return `${spaces}<${fragmentTag}${attrs ? ' ' + attrs : ''}>${content}</#>`;
+          }
+          
+          const children = node.children
+            .map(child => serializeNode(child, indent + 1, mode))
+            .join('\n');
+          
+          return `${spaces}<${fragmentTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</#>`;
+        }
+      }
+      
+      // Handle raw content tags
+      const openTag = mode === 'xml' && node.isRawContent
+        ? `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}`
+        : `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}${node.isRawContent && mode === 'stml' ? '!' : ''}`;
       
       if (node.children.length === 0) {
+        // In XML mode with raw content tags, don't self-close (might have had empty CDATA)
+        if (mode === 'xml' && node.isRawContent) {
+          return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}></${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
+        }
         return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}/>`;
       }
       
       const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
       
       if (hasTextOnly) {
-        const content = node.children.map(child => toStmlString(child, 0)).join('');
+        let content = node.children.map(child => serializeNode(child, 0, mode)).join('');
+        
+        // In XML mode, wrap raw content in CDATA
+        if (mode === 'xml' && node.isRawContent && content) {
+          content = `<![CDATA[${content}]]>`;
+        }
+        
         return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>${content}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       }
       
       const children = node.children
-        .map(child => toStmlString(child, indent + 1))
+        .map(child => serializeNode(child, indent + 1, mode))
         .join('\n');
       
       return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       
     case NodeType.Text:
-      const text = escapeStml(node.content);
+      // Don't escape if parent is raw content
+      // (it will be wrapped in CDATA in XML mode, preserved as-is in STML mode)
+      const parent = node.parent as ElementNode | undefined;
+      const shouldEscape = !parent?.isRawContent;
+      const text = shouldEscape ? escapeStml(node.content) : node.content;
       return indent === 0 ? text : spaces + text;
       
     case NodeType.Comment:
       return `${spaces}<!--${node.content}-->`;
-      
-    case NodeType.CData:
-      return `${spaces}<![CDATA[${node.content}]]>`;
       
     case NodeType.ProcessingInstruction:
       return `${spaces}<?${node.target}${node.data ? ' ' + node.data : ''}?>`;

@@ -6,7 +6,6 @@ import type {
   ElementNode,
   TextNode,
   CommentNode,
-  CDataNode,
   ProcessingInstructionNode,
   DocTypeNode,
   AnyStmlNode
@@ -41,17 +40,26 @@ export class StmlParser {
 
   private parseElement(): ElementNode {
     const openTag = this.expect(TokenType.OpenTag);
+    
+    // Check if this is a fragment tag
+    const isFragment = openTag.value.startsWith('#');
+    const fragmentId = isFragment ? openTag.value.substring(1) : undefined;
+    
     const element: ElementNode = {
       type: NodeType.Element,
-      tagName: openTag.value,
+      tagName: isFragment ? '#' : openTag.value,
       attributes: openTag.attributes || new Map(),
-      children: []
+      children: [],
+      isFragment,
+      fragmentId: fragmentId || undefined
     };
 
-    const [localName, prefix] = this.parseQName(openTag.value);
-    element.tagName = localName;
-    if (prefix) {
-      element.namespacePrefix = prefix;
+    if (!isFragment) {
+      const [localName, prefix] = this.parseQName(openTag.value);
+      element.tagName = localName;
+      if (prefix) {
+        element.namespacePrefix = prefix;
+      }
     }
 
     while (this.peek().type !== TokenType.CloseTag && this.peek().type !== TokenType.EOF) {
@@ -63,7 +71,9 @@ export class StmlParser {
     }
 
     const closeTag = this.expect(TokenType.CloseTag);
-    if (closeTag.value !== openTag.value) {
+    // For fragments, we just check that it's a fragment close tag
+    const expectedClose = isFragment ? '#' : openTag.value;
+    if (closeTag.value !== expectedClose) {
       throw new Error(
         `Mismatched tags: expected </${openTag.value}> but got </${closeTag.value}> at line ${closeTag.line}, column ${closeTag.column}`
       );
@@ -116,17 +126,26 @@ export class StmlParser {
 
   private parseSelfClosingElement(): ElementNode {
     const tag = this.expect(TokenType.SelfClosingTag);
-    const [localName, prefix] = this.parseQName(tag.value);
+    
+    // Check if this is a fragment tag
+    const isFragment = tag.value.startsWith('#');
+    const fragmentId = isFragment ? tag.value.substring(1) : undefined;
     
     const element: ElementNode = {
       type: NodeType.Element,
-      tagName: localName,
+      tagName: isFragment ? '#' : tag.value,
       attributes: tag.attributes || new Map(),
-      children: []
+      children: [],
+      isFragment,
+      fragmentId: fragmentId || undefined
     };
 
-    if (prefix) {
-      element.namespacePrefix = prefix;
+    if (!isFragment) {
+      const [localName, prefix] = this.parseQName(tag.value);
+      element.tagName = localName;
+      if (prefix) {
+        element.namespacePrefix = prefix;
+      }
     }
 
     return element;
@@ -218,13 +237,6 @@ export class StmlParser {
     };
   }
 
-  private parseCData(): CDataNode {
-    const token = this.expect(TokenType.CData);
-    return {
-      type: NodeType.CData,
-      content: token.value
-    };
-  }
 
   private parseProcessingInstruction(): ProcessingInstructionNode {
     const token = this.expect(TokenType.ProcessingInstruction);
@@ -270,8 +282,6 @@ export class StmlParser {
         return this.parseText();
       case TokenType.Comment:
         return this.parseComment();
-      case TokenType.CData:
-        return this.parseCData();
       case TokenType.ProcessingInstruction:
         return this.parseProcessingInstruction();
       case TokenType.DocType:

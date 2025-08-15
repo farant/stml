@@ -6,7 +6,6 @@ export enum TokenType {
   Text = 'Text',
   Attribute = 'Attribute',
   Comment = 'Comment',
-  CData = 'CData',
   ProcessingInstruction = 'ProcessingInstruction',
   DocType = 'DocType',
   EOF = 'EOF'
@@ -146,30 +145,6 @@ export class Tokenizer {
     };
   }
 
-  private parseCData(): Token {
-    const start = this.position;
-    const startLine = this.line;
-    const startColumn = this.column;
-    
-    this.consume(9);
-    
-    let value = '';
-    while (this.position < this.input.length) {
-      if (this.peek() === ']' && this.peek(1) === ']' && this.peek(2) === '>') {
-        this.consume(3);
-        break;
-      }
-      value += this.consume();
-    }
-    
-    return {
-      type: TokenType.CData,
-      value,
-      position: start,
-      line: startLine,
-      column: startColumn
-    };
-  }
 
   private parseProcessingInstruction(): Token {
     const start = this.position;
@@ -233,6 +208,26 @@ export class Tokenizer {
     
     if (this.peek() === '/') {
       this.consume();
+      
+      // Check for closing fragment tag </#> or </#id>
+      if (this.peek() === '#') {
+        this.consume();
+        // Fragment closing tag - just consume until >
+        this.skipWhitespace();
+        if (this.peek() !== '>') {
+          throw new Error(`Expected '>' at line ${this.line}, column ${this.column}`);
+        }
+        this.consume();
+        
+        return {
+          type: TokenType.CloseTag,
+          value: '#',
+          position: start,
+          line: startLine,
+          column: startColumn
+        };
+      }
+      
       const name = this.parseName();
       // Handle ! in closing tags for raw content
       if (this.peek() === '!') {
@@ -250,6 +245,48 @@ export class Tokenizer {
         position: start,
         line: startLine,
         column: startColumn
+      };
+    }
+    
+    // Check for fragment tag <#> or <#id>
+    if (this.peek() === '#') {
+      this.consume();
+      
+      // Check if there's an ID or if it's anonymous
+      let fragmentId = '';
+      if (this.peek() !== '>' && this.peek() !== ' ' && this.peek() !== '\t' && this.peek() !== '\n' && this.peek() !== '\r') {
+        // Parse the fragment ID
+        fragmentId = this.consumeWhile(char => /[a-zA-Z0-9_-]/.test(char));
+      }
+      
+      this.skipWhitespace();
+      const attributes = this.parseAttributes();
+      this.skipWhitespace();
+      
+      if (this.peek() === '/' && this.peek(1) === '>') {
+        this.consume(2);
+        return {
+          type: TokenType.SelfClosingTag,
+          value: '#' + fragmentId,
+          position: start,
+          line: startLine,
+          column: startColumn,
+          attributes
+        };
+      }
+      
+      if (this.peek() !== '>') {
+        throw new Error(`Expected '>' at line ${this.line}, column ${this.column}`);
+      }
+      this.consume();
+      
+      return {
+        type: TokenType.OpenTag,
+        value: '#' + fragmentId,
+        position: start,
+        line: startLine,
+        column: startColumn,
+        attributes
       };
     }
     
@@ -377,10 +414,6 @@ export class Tokenizer {
     if (this.peek() === '<') {
       if (this.peek(1) === '!' && this.peek(2) === '-' && this.peek(3) === '-') {
         return this.parseComment();
-      }
-      
-      if (this.input.substring(this.position, this.position + 9) === '<![CDATA[') {
-        return this.parseCData();
       }
       
       if (this.peek(1) === '?') {

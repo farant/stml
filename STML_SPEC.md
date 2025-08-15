@@ -52,7 +52,39 @@ STML automatically normalizes indentation in multiline text content, removing un
 </description>
 ```
 
-### 4. Labels Attribute
+### 4. Fragment Tags
+
+Fragment tags provide a way to group content without semantic meaning, similar to React Fragments or Vue's `<template>` tags. They use the `#` symbol as their identifier.
+
+#### Anonymous Fragments
+```stml
+<#>
+  <item>First</item>
+  <item>Second</item>
+</#>
+```
+
+#### Named Fragments
+Fragments can have an ID for identification:
+```stml
+<#header-section>
+  <h1>Title</h1>
+  <nav>Menu</nav>
+</#>
+
+<#content-wrapper labels="main container">
+  <article>Content goes here</article>
+</#>
+```
+
+Features:
+- Anonymous fragments: `<#>...</#>` or self-closing `<#/>`
+- Named fragments: `<#identifier>...</#>` or `<#identifier/>`
+- Support all standard attributes including `labels`
+- Can be nested within other elements or fragments
+- Useful for grouping without adding wrapper elements
+
+### 5. Labels Attribute
 
 STML introduces the `labels` attribute as a first-class citizen for classification, similar to HTML's `class` attribute.
 
@@ -64,7 +96,7 @@ STML introduces the `labels` attribute as a first-class citizen for classificati
 - CSS selector `.label` syntax is supported
 - Works alongside traditional `class` attribute for compatibility
 
-### 5. CSS Selectors
+### 6. CSS Selectors
 
 Full CSS selector support optimized for tree structures:
 
@@ -108,10 +140,11 @@ Built-in methods for common operations:
 
 ### XML Compatibility
 
-STML maintains full XML compatibility:
-- Valid XML is valid STML
-- STML documents can be processed by XML parsers
-- All XML features are supported (namespaces, CDATA, processing instructions, etc.)
+STML maintains most XML compatibility:
+- Most valid XML is valid STML (except CDATA sections)
+- STML documents can be processed by XML parsers (if they don't use STML-specific features)
+- XML features supported: namespaces, processing instructions, DOCTYPE, comments
+- CDATA sections are replaced by the cleaner `!` suffix syntax for raw content
 
 ### Progressive Enhancement
 

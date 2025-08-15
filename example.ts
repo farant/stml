@@ -21,11 +21,9 @@ const stmlString = `<?xml version="1.0" encoding="UTF-8"?>
     <price currency="GBP">12.99</price>
   </book>
   <!-- More books can be added here -->
-  <special-offers>
-    <![CDATA[
-      Get 20% off on all fiction books!
-      Use code: FICTION20
-    ]]>
+  <special-offers!>
+    Get 20% off on all fiction books!
+    Use code: FICTION20
   </special-offers>
 </bookstore>`;
 
@@ -57,7 +55,7 @@ doc.find('book').each((book, index) => {
   console.log(`  Price: ${currency} ${amount}`);
 });
 
-// Get special offers using CDATA content
+// Get special offers using raw content tag
 console.log('\nSpecial Offers:');
 const specialOffers = doc.find('special-offers').text().trim();
 console.log(specialOffers);

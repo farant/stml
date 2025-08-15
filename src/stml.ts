@@ -14,7 +14,11 @@ import {
   getTextContent,
   toStmlString,
   getElementsByTagName,
-  getElementById
+  getElementById,
+  getOuterStml,
+  getOuterXml,
+  getInnerStml,
+  getInnerXml
 } from './utils';
 
 /**
@@ -625,6 +629,69 @@ export class Stml {
     }
     
     return new Stml(docs);
+  }
+
+  /**
+   * Get the outer HTML/STML of the first matched element
+   */
+  outerHTML(): string {
+    if (this.nodes.length === 0) return '';
+    return getOuterStml(this.nodes[0]!);
+  }
+
+  outerStml(): string {
+    return this.outerHTML();
+  }
+
+  outerXml(): string {
+    if (this.nodes.length === 0) return '';
+    return getOuterXml(this.nodes[0]!);
+  }
+
+  /**
+   * Get the inner HTML/STML of the first matched element
+   */
+  innerHTML(): string {
+    if (this.nodes.length === 0) return '';
+    return getInnerStml(this.nodes[0]!);
+  }
+
+  innerStml(): string {
+    return this.innerHTML();
+  }
+
+  innerXml(): string {
+    if (this.nodes.length === 0) return '';
+    return getInnerXml(this.nodes[0]!);
+  }
+
+  /**
+   * Set the inner HTML/STML of all matched elements
+   */
+  html(content?: string): Stml | string {
+    if (content === undefined) {
+      // Getter
+      return this.innerHTML();
+    }
+    
+    // Setter
+    const parsed = this.parseContent(content);
+    
+    for (const node of this.nodes) {
+      if (isElement(node) || isDocument(node)) {
+        // Clear existing children
+        node.children = [];
+        
+        // Add new children
+        for (const newChild of parsed) {
+          const clone = this.cloneNode(newChild);
+          clone.parent = node;
+          node.children.push(clone);
+        }
+      }
+    }
+    
+    return this;
   }
 
   // Helper methods

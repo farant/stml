@@ -6,7 +6,7 @@ STML (Structured Text Markup Language) is an XML-like language with enhanced fea
 
 ## Features
 
-- **Full STML/XML Support**: Handles elements, attributes, text, comments, CDATA, processing instructions, and DOCTYPE declarations
+- **Full STML Support**: Handles elements, attributes, text, comments, processing instructions, and DOCTYPE declarations
 - **jQuery-like Fluent API**: Intuitive method chaining for traversal and manipulation
 - **Namespace Support**: Parses and preserves XML namespaces with prefixes
 - **Tree Structure**: Builds a complete DOM-like tree structure
@@ -86,7 +86,6 @@ The parser provides TypeScript types for all node types:
 - `ElementNode`: STML element with tag name and attributes
 - `TextNode`: Text content
 - `CommentNode`: XML comments
-- `CDataNode`: CDATA sections
 - `ProcessingInstructionNode`: Processing instructions like `<?xml ...?>`
 - `AnyStmlNode`: Union type of all node types
 - `DocTypeNode`: DOCTYPE declarations

@@ -348,7 +348,15 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
       return element.tagName === selector.value;
       
     case SelectorType.Id:
-      return element.attributes.get('id') === selector.value;
+      // Check regular id attribute
+      if (element.attributes.get('id') === selector.value) {
+        return true;
+      }
+      // For fragments, also check the fragmentId
+      if (element.isFragment && element.fragmentId === selector.value) {
+        return true;
+      }
+      return false;
       
     case SelectorType.Class:
       // Check both 'class' and 'labels' attributes for XML compatibility
@@ -426,8 +434,22 @@ function matchesPseudoClass(element: ElementNode, pseudoClass: string, args?: st
       
     case 'not':
       if (!args) return false;
+      // Special case for :not(fragment)
+      if (args.trim() === 'fragment') {
+        return !element.isFragment;
+      }
       const notSelector = new SelectorParser(args).parse();
       return !matchesSelector(element, notSelector);
+      
+    case 'is':
+      if (!args) return false;
+      // Special case for :is(fragment)
+      if (args.trim() === 'fragment') {
+        return !!element.isFragment;
+      }
+      // Otherwise parse as a regular selector
+      const isSelector = new SelectorParser(args).parse();
+      return matchesSelector(element, isSelector);
       
     default:
       return false;
