@@ -2,6 +2,7 @@ export enum TokenType {
   OpenTag = 'OpenTag',
   CloseTag = 'CloseTag',
   SelfClosingTag = 'SelfClosingTag',
+  RawOpenTag = 'RawOpenTag',  // Tag with ! suffix for raw content
   Text = 'Text',
   Attribute = 'Attribute',
   Comment = 'Comment',
@@ -25,6 +26,8 @@ export class Tokenizer {
   private position: number = 0;
   private line: number = 1;
   private column: number = 1;
+  private inRawContent: boolean = false;
+  private rawContentTag: string = '';
 
   constructor(input: string) {
     this.input = input;
@@ -104,7 +107,8 @@ export class Tokenizer {
       this.skipWhitespace();
       
       if (this.peek() !== '=') {
-        attributes.set(name, '');
+        // Boolean attribute - set value to 'true'
+        attributes.set(name, 'true');
         continue;
       }
       
@@ -230,6 +234,10 @@ export class Tokenizer {
     if (this.peek() === '/') {
       this.consume();
       const name = this.parseName();
+      // Handle ! in closing tags for raw content
+      if (this.peek() === '!') {
+        this.consume();
+      }
       this.skipWhitespace();
       if (this.peek() !== '>') {
         throw new Error(`Expected '>' at line ${this.line}, column ${this.column}`);
@@ -246,6 +254,14 @@ export class Tokenizer {
     }
     
     const name = this.parseName();
+    
+    // Check for ! suffix indicating raw content
+    let isRawContent = false;
+    if (this.peek() === '!') {
+      isRawContent = true;
+      this.consume();
+    }
+    
     this.skipWhitespace();
     const attributes = this.parseAttributes();
     this.skipWhitespace();
@@ -254,7 +270,7 @@ export class Tokenizer {
       this.consume(2);
       return {
         type: TokenType.SelfClosingTag,
-        value: name,
+        value: name + (isRawContent ? '!' : ''),
         position: start,
         line: startLine,
         column: startColumn,
@@ -268,7 +284,7 @@ export class Tokenizer {
     this.consume();
     
     return {
-      type: TokenType.OpenTag,
+      type: isRawContent ? TokenType.RawOpenTag : TokenType.OpenTag,
       value: name,
       position: start,
       line: startLine,
@@ -293,8 +309,60 @@ export class Tokenizer {
     };
   }
 
+  private parseRawContent(tagName: string): Token {
+    const start = this.position;
+    const startLine = this.line;
+    const startColumn = this.column;
+    
+    // Look for the closing tag
+    const closePattern = `</${tagName}>`;
+    const closeIndex = this.input.indexOf(closePattern, this.position);
+    
+    if (closeIndex === -1) {
+      throw new Error(`Unclosed raw content tag: ${tagName}`);
+    }
+    
+    // Capture everything until the closing tag
+    const content = this.input.substring(this.position, closeIndex);
+    this.position = closeIndex;
+    
+    // Update line and column tracking
+    for (let i = 0; i < content.length; i++) {
+      if (content[i] === '\n') {
+        this.line++;
+        this.column = 1;
+      } else {
+        this.column++;
+      }
+    }
+    
+    return {
+      type: TokenType.Text,
+      value: content,
+      position: start,
+      line: startLine,
+      column: startColumn
+    };
+  }
+
   public nextToken(): Token {
-    this.skipWhitespace();
+    // If we're in raw content mode, parse everything as raw text
+    if (this.inRawContent) {
+      // Check if we're at the closing tag
+      if (this.peek() === '<' && this.peek(1) === '/' && 
+          this.input.substring(this.position + 2, this.position + 2 + this.rawContentTag.length) === this.rawContentTag) {
+        // Found closing tag, exit raw mode
+        this.inRawContent = false;
+        const closeTag = this.parseTag();
+        this.rawContentTag = '';
+        return closeTag;
+      }
+      
+      // Otherwise, capture raw content
+      return this.parseRawContent(this.rawContentTag);
+    }
+    
+    // Don't skip whitespace here - preserve it for text content
     
     if (this.position >= this.input.length) {
       return {
@@ -323,7 +391,15 @@ export class Tokenizer {
         return this.parseDocType();
       }
       
-      return this.parseTag();
+      const tag = this.parseTag();
+      
+      // Check if this is a raw content tag
+      if (tag.type === TokenType.RawOpenTag) {
+        this.inRawContent = true;
+        this.rawContentTag = tag.value;
+      }
+      
+      return tag;
     }
     
     return this.parseText();

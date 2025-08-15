@@ -27,6 +27,7 @@ export interface ElementNode extends StmlNode {
   children: AnyStmlNode[];
   namespace?: string;
   namespacePrefix?: string;
+  isRawContent?: boolean;
 }
 
 export interface TextNode extends StmlNode {

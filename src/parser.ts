@@ -72,6 +72,48 @@ export class StmlParser {
     return element;
   }
 
+  private parseRawElement(): ElementNode {
+    const openTag = this.expect(TokenType.RawOpenTag);
+    const element: ElementNode = {
+      type: NodeType.Element,
+      tagName: openTag.value,
+      attributes: openTag.attributes || new Map(),
+      children: [],
+      isRawContent: true
+    };
+
+    const [localName, prefix] = this.parseQName(openTag.value);
+    element.tagName = localName;
+    if (prefix) {
+      element.namespacePrefix = prefix;
+    }
+
+    // The next token should be the raw content as text
+    if (this.peek().type === TokenType.Text) {
+      const textToken = this.consume();
+      const trimmedContent = this.smartTrimWhitespace(textToken.value);
+      
+      if (trimmedContent) {
+        const textNode: TextNode = {
+          type: NodeType.Text,
+          content: trimmedContent
+        };
+        textNode.parent = element;
+        element.children.push(textNode);
+      }
+    }
+
+    // Expect the closing tag
+    const closeTag = this.expect(TokenType.CloseTag);
+    if (closeTag.value !== openTag.value) {
+      throw new Error(
+        `Mismatched tags: expected </${openTag.value}> but got </${closeTag.value}> at line ${closeTag.line}, column ${closeTag.column}`
+      );
+    }
+
+    return element;
+  }
+
   private parseSelfClosingElement(): ElementNode {
     const tag = this.expect(TokenType.SelfClosingTag);
     const [localName, prefix] = this.parseQName(tag.value);
@@ -90,17 +132,81 @@ export class StmlParser {
     return element;
   }
 
+  private smartTrimWhitespace(text: string): string {
+    // If single line or no newlines, just trim
+    if (!text.includes('\n')) {
+      return text.trim();
+    }
+    
+    // Split into lines
+    const lines = text.split('\n');
+    
+    // Remove leading empty lines
+    while (lines.length > 0 && lines[0]?.trim() === '') {
+      lines.shift();
+    }
+    
+    // Remove trailing empty lines
+    while (lines.length > 0 && lines[lines.length - 1]?.trim() === '') {
+      lines.pop();
+    }
+    
+    if (lines.length === 0) {
+      return '';
+    }
+    
+    // Find minimum indentation (excluding empty lines)
+    let minIndent = Infinity;
+    for (const line of lines) {
+      if (line.length > 0 && line.trim() !== '') {
+        // Count leading whitespace
+        const match = line.match(/^[ \t]*/);
+        const leadingSpaces = match ? match[0].length : 0;
+        minIndent = Math.min(minIndent, leadingSpaces);
+      }
+    }
+    
+    // If no non-empty lines found, return empty
+    if (minIndent === Infinity) {
+      return '';
+    }
+    
+    // Remove the minimum indentation from all lines
+    const dedented = lines.map(line => {
+      // Keep empty lines as empty
+      if (line.trim() === '') {
+        return '';
+      }
+      // Remove the common indentation
+      return line.substring(minIndent);
+    });
+    
+    return dedented.join('\n');
+  }
+
   private parseText(): TextNode | null {
     const token = this.expect(TokenType.Text);
-    const trimmed = token.value.trim();
     
-    if (trimmed.length === 0) {
+    // Don't apply smart trimming to single-line text or text without leading/trailing newlines
+    // Only apply it when the text appears to be intentionally multiline
+    let content = token.value;
+    
+    // Check if this looks like intentionally formatted multiline content
+    if (content.startsWith('\n') || content.endsWith('\n')) {
+      content = this.smartTrimWhitespace(content);
+    } else {
+      // For inline text, just preserve as-is
+      content = token.value;
+    }
+    
+    // Skip entirely empty text nodes
+    if (content.trim().length === 0) {
       return null;
     }
 
     return {
       type: NodeType.Text,
-      content: token.value
+      content
     };
   }
 
@@ -156,6 +262,8 @@ export class StmlParser {
     switch (token.type) {
       case TokenType.OpenTag:
         return this.parseElement();
+      case TokenType.RawOpenTag:
+        return this.parseRawElement();
       case TokenType.SelfClosingTag:
         return this.parseSelfClosingElement();
       case TokenType.Text:

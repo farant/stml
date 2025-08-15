@@ -77,10 +77,16 @@ export function toStmlString(node: AnyStmlNode, indent: number = 0): string {
       
     case NodeType.Element:
       const attrs = Array.from(node.attributes.entries())
-        .map(([key, value]) => `${key}="${escapeStml(value)}"`)
+        .map(([key, value]) => {
+          // Handle boolean attributes
+          if (value === 'true') {
+            return key;
+          }
+          return `${key}="${escapeStml(value)}"`;
+        })
         .join(' ');
       
-      const openTag = `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}`;
+      const openTag = `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}${node.isRawContent ? '!' : ''}`;
       
       if (node.children.length === 0) {
         return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}/>`;
@@ -90,14 +96,14 @@ export function toStmlString(node: AnyStmlNode, indent: number = 0): string {
       
       if (hasTextOnly) {
         const content = node.children.map(child => toStmlString(child, 0)).join('');
-        return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>${content}</${openTag}>`;
+        return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>${content}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       }
       
       const children = node.children
         .map(child => toStmlString(child, indent + 1))
         .join('\n');
       
-      return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</${openTag}>`;
+      return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       
     case NodeType.Text:
       const text = escapeStml(node.content);

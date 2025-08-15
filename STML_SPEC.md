@@ -6,7 +6,53 @@ STML (Structured Text Markup Language) is a markup language that extends XML wit
 
 ## Key Differences from XML
 
-### 1. Labels Attribute
+### 1. Boolean Attributes
+
+STML supports boolean attributes that don't require explicit values. When an attribute appears without a value, it's automatically treated as `true`.
+
+```stml
+<button disabled>Click me</button>
+<input type="checkbox" checked readonly/>
+<metadata private encrypted>Sensitive data</metadata>
+```
+
+### 2. Raw Content Tags (! Suffix)
+
+Tags with a `!` suffix treat their content as raw text, preserving all special characters without parsing nested tags. This replaces the need for CDATA sections.
+
+```stml
+<code!>
+  const Component = () => {
+    return <div className="example">
+      {items.map(item => <Item key={item.id} />)}
+    </div>;
+  };
+</code>
+
+<script!>
+  if (x < 10 && y > 5) {
+    console.log("Values in range");
+  }
+</script>
+```
+
+### 3. Smart Whitespace Trimming
+
+STML automatically normalizes indentation in multiline text content, removing unnecessary leading spaces while preserving relative indentation.
+
+```stml
+<description>
+    This text is indented in the source
+    but will be dedented to the minimal
+    indentation level when parsed.
+    
+    Relative indentation is preserved:
+      - This line stays indented
+      - As does this one
+</description>
+```
+
+### 4. Labels Attribute
 
 STML introduces the `labels` attribute as a first-class citizen for classification, similar to HTML's `class` attribute.
 
@@ -18,7 +64,7 @@ STML introduces the `labels` attribute as a first-class citizen for classificati
 - CSS selector `.label` syntax is supported
 - Works alongside traditional `class` attribute for compatibility
 
-### 2. CSS Selectors
+### 5. CSS Selectors
 
 Full CSS selector support optimized for tree structures:
 
@@ -34,7 +80,7 @@ Supported selectors:
 - Pseudo-classes: `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:root`, `:not()`
 - Combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
 
-### 3. Fluent API
+### 6. Fluent API
 
 STML provides a jQuery-like fluent API for intuitive manipulation:
 
@@ -48,7 +94,7 @@ doc.find('book')
    .append('<rating>5</rating>');
 ```
 
-### 4. Enhanced Manipulation
+### 7. Enhanced Manipulation
 
 Built-in methods for common operations:
 
