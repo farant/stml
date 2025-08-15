@@ -240,12 +240,25 @@ export class StmlParser {
 
   private parseProcessingInstruction(): ProcessingInstructionNode {
     const token = this.expect(TokenType.ProcessingInstruction);
-    const parts = token.value.split(/\s+/, 2);
+    // Split only on first whitespace to separate target from data
+    const firstSpaceIndex = token.value.search(/\s/);
+    
+    let target: string;
+    let data: string;
+    
+    if (firstSpaceIndex === -1) {
+      // No space, entire value is the target
+      target = token.value;
+      data = '';
+    } else {
+      target = token.value.substring(0, firstSpaceIndex);
+      data = token.value.substring(firstSpaceIndex + 1).trim();
+    }
     
     return {
       type: NodeType.ProcessingInstruction,
-      target: parts[0] || '',
-      data: parts[1] || ''
+      target,
+      data
     };
   }
 
