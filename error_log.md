@@ -33,3 +33,41 @@ Each entry follows this structure:
 All TypeScript errors resolved and tests passing!
 
 ---
+
+## 2025-08-15 - CSS Selector Combinator Logic Errors
+
+**Command**: `bun test`
+
+**Errors**:
+1. Descendant and child combinators not working - matching 0 elements
+2. Pseudo-classes :first-child and :last-child matching wrong number of elements
+3. Sibling combinators not working correctly
+4. Complex selectors with multiple parts failing
+
+**Root Cause**: 
+The combinator logic is reversed - it's checking if ancestors/previous siblings match the selector, but CSS combinators work forward (parent > child means "find children of parent").
+
+**Solution**: ✅ Fixed
+- Rewrote selector matching to work right-to-left as CSS requires
+- The rightmost part of the selector describes what we're looking for
+- The left parts describe the context/ancestors/siblings
+- Created proper selector chain parsing that splits the selector into parts
+- Implemented findMatchingElement to verify combinator relationships
+- Key insight: "parent child" means find children in parents, not parents of children
+
+---
+
+## 2025-08-15 - TypeScript Possibly Undefined Errors in Selector
+
+**Command**: `bun run check`
+
+**Errors**:
+- `rightmost` is possibly undefined when accessing array element
+- `part` is possibly undefined in loop iteration
+
+**Solution**: ✅ Fixed
+- Added null check for `rightmost` after array access
+- Added null check for `part` in loop iteration
+- These checks prevent TypeScript's strict null checking from flagging potential undefined access
+
+---
