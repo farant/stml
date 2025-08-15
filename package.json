@@ -1,7 +1,7 @@
 {
-  "name": "xml-parser",
+  "name": "stml-parser",
   "version": "1.0.0",
-  "description": "A pure TypeScript XML parser built from scratch for Bun runtime",
+  "description": "A powerful markup language parser with jQuery-like fluent API for Bun runtime",
   "module": "index.ts",
   "main": "dist/index.js",
   "type": "module",

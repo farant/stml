@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test';
-import { XmlParser } from '../src/parser';
+import { StmlParser } from '../src/parser';
 import { querySelector, querySelectorAll, matches, closest } from '../src/query';
 import type { ElementNode } from '../src/types';
 
@@ -28,7 +28,7 @@ describe('CSS Selectors', () => {
     </library>
   `;
   
-  const parser = new XmlParser(xml);
+  const parser = new StmlParser(xml);
   const doc = parser.parse();
 
   describe('Tag selectors', () => {
@@ -81,7 +81,7 @@ describe('CSS Selectors', () => {
           <item labels="urgent pending"/>
         </root>
       `;
-      const labelsDoc = new XmlParser(xmlWithLabels).parse();
+      const labelsDoc = new StmlParser(xmlWithLabels).parse();
       
       const important = querySelectorAll(labelsDoc, '.important');
       expect(important.length).toBe(2);
@@ -101,7 +101,7 @@ describe('CSS Selectors', () => {
           <item class="only-class"/>
         </root>
       `;
-      const mixedDoc = new XmlParser(xmlMixed).parse();
+      const mixedDoc = new StmlParser(xmlMixed).parse();
       
       const oldStyle = querySelector(mixedDoc, '.old-style');
       expect(oldStyle).toBeDefined();
@@ -210,7 +210,7 @@ describe('CSS Selectors', () => {
 
     test('should match :empty', () => {
       const emptyXml = '<root><empty/><full>text</full></root>';
-      const emptyDoc = new XmlParser(emptyXml).parse();
+      const emptyDoc = new StmlParser(emptyXml).parse();
       const empty = querySelectorAll(emptyDoc, ':empty');
       expect(empty.length).toBe(1);
       expect(empty[0]?.tagName).toBe('empty');
@@ -279,7 +279,7 @@ describe('CSS Selectors', () => {
           <third/>
         </root>
       `;
-      const doc2 = new XmlParser(xml2).parse();
+      const doc2 = new StmlParser(xml2).parse();
       
       const afterFirst = querySelector(doc2, 'first + second');
       expect(afterFirst).toBeDefined();
@@ -297,7 +297,7 @@ describe('CSS Selectors', () => {
           <third/>
         </root>
       `;
-      const doc2 = new XmlParser(xml2).parse();
+      const doc2 = new StmlParser(xml2).parse();
       
       const siblings = querySelectorAll(doc2, 'first ~ *');
       expect(siblings.length).toBe(2);

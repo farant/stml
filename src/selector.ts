@@ -1,4 +1,4 @@
-import type { ElementNode, AnyXmlNode } from './types';
+import type { ElementNode, AnyStmlNode } from './types';
 import { NodeType } from './types';
 
 export enum SelectorType {

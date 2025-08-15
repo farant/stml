@@ -1,0 +1,143 @@
+# STML Specification
+
+## Overview
+
+STML (Structured Text Markup Language) is a markup language that extends XML with modern features and a developer-friendly API. While maintaining XML compatibility, STML adds conventions and features that make it more suitable for contemporary development.
+
+## Key Differences from XML
+
+### 1. Labels Attribute
+
+STML introduces the `labels` attribute as a first-class citizen for classification, similar to HTML's `class` attribute.
+
+```stml
+<element labels="primary important featured">Content</element>
+```
+
+- Space-separated values for multiple labels
+- CSS selector `.label` syntax is supported
+- Works alongside traditional `class` attribute for compatibility
+
+### 2. CSS Selectors
+
+Full CSS selector support optimized for tree structures:
+
+```javascript
+S(doc).find('section > book[isbn^="978"] .classic:first-child')
+```
+
+Supported selectors:
+- Type selectors: `book`
+- ID selectors: `#myId`
+- Class selectors: `.myLabel` (matches `labels` and `class` attributes)
+- Attribute selectors: `[attr="value"]`, `[attr^="prefix"]`, etc.
+- Pseudo-classes: `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:root`, `:not()`
+- Combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
+
+### 3. Fluent API
+
+STML provides a jQuery-like fluent API for intuitive manipulation:
+
+```javascript
+const doc = S(stmlString);
+
+doc.find('book')
+   .filter('.classic')
+   .addClass('featured')
+   .attr('reviewed', 'true')
+   .append('<rating>5</rating>');
+```
+
+### 4. Enhanced Manipulation
+
+Built-in methods for common operations:
+
+- **Traversal**: `find()`, `filter()`, `parent()`, `children()`, `siblings()`, `next()`, `prev()`
+- **Manipulation**: `append()`, `prepend()`, `remove()`, `empty()`, `replaceWith()`, `clone()`
+- **Attributes**: `attr()`, `removeAttr()`, `hasAttr()`
+- **Classes**: `addClass()`, `removeClass()`, `toggleClass()`, `hasClass()`
+- **Content**: `text()`, `toString()`
+
+## Compatibility
+
+### XML Compatibility
+
+STML maintains full XML compatibility:
+- Valid XML is valid STML
+- STML documents can be processed by XML parsers
+- All XML features are supported (namespaces, CDATA, processing instructions, etc.)
+
+### Progressive Enhancement
+
+STML features are additive:
+- The `labels` attribute is just another attribute to XML parsers
+- The fluent API is optional - traditional DOM methods work
+- CSS selectors degrade gracefully to standard traversal
+
+## Use Cases
+
+STML is ideal for:
+
+1. **Configuration Files**: More expressive than JSON, simpler than XML
+2. **Data Exchange**: XML compatibility with modern conveniences
+3. **Document Markup**: Rich semantic markup with easy querying
+4. **Template Systems**: Intuitive manipulation and traversal
+5. **API Responses**: Structured data with built-in query capabilities
+
+## Examples
+
+### Configuration File
+
+```stml
+<config labels="production database">
+  <connection labels="primary mysql">
+    <host>db.example.com</host>
+    <port>3306</port>
+    <credentials labels="encrypted">
+      <username>app_user</username>
+      <password>{{vault:db-password}}</password>
+    </credentials>
+  </connection>
+  
+  <cache labels="redis distributed">
+    <nodes>
+      <node labels="master">redis1.example.com</node>
+      <node labels="replica">redis2.example.com</node>
+    </nodes>
+  </cache>
+</config>
+```
+
+### Query Examples
+
+```javascript
+// Find primary connection
+const primary = S(config).find('.primary');
+
+// Get all encrypted fields
+const encrypted = S(config).find('.encrypted');
+
+// Find Redis nodes
+const redisNodes = S(config).find('.redis node');
+
+// Check if production config
+const isProd = S(config).root().hasClass('production');
+```
+
+## API Reference
+
+See the main README for detailed API documentation.
+
+## Future Enhancements
+
+Potential future additions to STML:
+
+1. **Schema validation** with TypeScript integration
+2. **XPath support** alongside CSS selectors  
+3. **Streaming parser** for large documents
+4. **Binary encoding** for efficient storage
+5. **Reactive bindings** for UI frameworks
+
+## Contributing
+
+STML is an evolving specification. Contributions and suggestions are welcome!

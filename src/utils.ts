@@ -1,27 +1,27 @@
 import { NodeType } from './types';
 import type {
-  AnyXmlNode,
+  AnyStmlNode,
   DocumentNode,
   ElementNode,
   TextNode
 } from './types';
 
-export function isElement(node: AnyXmlNode): node is ElementNode {
+export function isElement(node: AnyStmlNode): node is ElementNode {
   return node.type === NodeType.Element;
 }
 
-export function isText(node: AnyXmlNode): node is TextNode {
+export function isText(node: AnyStmlNode): node is TextNode {
   return node.type === NodeType.Text;
 }
 
-export function isDocument(node: AnyXmlNode): node is DocumentNode {
+export function isDocument(node: AnyStmlNode): node is DocumentNode {
   return node.type === NodeType.Document;
 }
 
-export function getElementsByTagName(node: AnyXmlNode, tagName: string): ElementNode[] {
+export function getElementsByTagName(node: AnyStmlNode, tagName: string): ElementNode[] {
   const results: ElementNode[] = [];
   
-  function traverse(current: AnyXmlNode) {
+  function traverse(current: AnyStmlNode) {
     if (isElement(current)) {
       if (current.tagName === tagName) {
         results.push(current);
@@ -36,7 +36,7 @@ export function getElementsByTagName(node: AnyXmlNode, tagName: string): Element
   return results;
 }
 
-export function getElementById(node: AnyXmlNode, id: string): ElementNode | null {
+export function getElementById(node: AnyStmlNode, id: string): ElementNode | null {
   if (isElement(node)) {
     if (node.attributes.get('id') === id) {
       return node;
@@ -56,7 +56,7 @@ export function getElementById(node: AnyXmlNode, id: string): ElementNode | null
   return null;
 }
 
-export function getTextContent(node: AnyXmlNode): string {
+export function getTextContent(node: AnyStmlNode): string {
   if (isText(node)) {
     return node.content;
   }
@@ -68,16 +68,16 @@ export function getTextContent(node: AnyXmlNode): string {
   return '';
 }
 
-export function toXmlString(node: AnyXmlNode, indent: number = 0): string {
+export function toStmlString(node: AnyStmlNode, indent: number = 0): string {
   const spaces = '  '.repeat(indent);
   
   switch (node.type) {
     case NodeType.Document:
-      return node.children.map(child => toXmlString(child, indent)).join('\n');
+      return node.children.map(child => toStmlString(child, indent)).join('\n');
       
     case NodeType.Element:
       const attrs = Array.from(node.attributes.entries())
-        .map(([key, value]) => `${key}="${escapeXml(value)}"`)
+        .map(([key, value]) => `${key}="${escapeStml(value)}"`)
         .join(' ');
       
       const openTag = `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}`;
@@ -89,18 +89,18 @@ export function toXmlString(node: AnyXmlNode, indent: number = 0): string {
       const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
       
       if (hasTextOnly) {
-        const content = node.children.map(child => toXmlString(child, 0)).join('');
+        const content = node.children.map(child => toStmlString(child, 0)).join('');
         return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>${content}</${openTag}>`;
       }
       
       const children = node.children
-        .map(child => toXmlString(child, indent + 1))
+        .map(child => toStmlString(child, indent + 1))
         .join('\n');
       
       return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</${openTag}>`;
       
     case NodeType.Text:
-      const text = escapeXml(node.content);
+      const text = escapeStml(node.content);
       return indent === 0 ? text : spaces + text;
       
     case NodeType.Comment:
@@ -120,7 +120,7 @@ export function toXmlString(node: AnyXmlNode, indent: number = 0): string {
   }
 }
 
-export function escapeXml(text: string): string {
+export function escapeStml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -129,7 +129,7 @@ export function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function unescapeXml(text: string): string {
+export function unescapeStml(text: string): string {
   return text
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -138,10 +138,10 @@ export function unescapeXml(text: string): string {
     .replace(/&amp;/g, '&');
 }
 
-export function validateXml(xml: string): { valid: boolean; error?: string } {
+export function validateStml(stml: string): { valid: boolean; error?: string } {
   try {
-    const { XmlParser } = require('./parser');
-    const parser = new XmlParser(xml);
+    const { StmlParser } = require('./parser');
+    const parser = new StmlParser(stml);
     parser.parse();
     return { valid: true };
   } catch (error) {

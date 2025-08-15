@@ -8,54 +8,54 @@ export enum NodeType {
   DocType = 'DocType'
 }
 
-export interface XmlNode {
+export interface StmlNode {
   type: NodeType;
-  parent?: AnyXmlNode;
+  parent?: AnyStmlNode;
 }
 
-export interface DocumentNode extends XmlNode {
+export interface DocumentNode extends StmlNode {
   type: NodeType.Document;
-  children: AnyXmlNode[];
+  children: AnyStmlNode[];
   docType?: DocTypeNode;
   rootElement?: ElementNode;
 }
 
-export interface ElementNode extends XmlNode {
+export interface ElementNode extends StmlNode {
   type: NodeType.Element;
   tagName: string;
   attributes: Map<string, string>;
-  children: AnyXmlNode[];
+  children: AnyStmlNode[];
   namespace?: string;
   namespacePrefix?: string;
 }
 
-export interface TextNode extends XmlNode {
+export interface TextNode extends StmlNode {
   type: NodeType.Text;
   content: string;
 }
 
-export interface CommentNode extends XmlNode {
+export interface CommentNode extends StmlNode {
   type: NodeType.Comment;
   content: string;
 }
 
-export interface CDataNode extends XmlNode {
+export interface CDataNode extends StmlNode {
   type: NodeType.CData;
   content: string;
 }
 
-export interface ProcessingInstructionNode extends XmlNode {
+export interface ProcessingInstructionNode extends StmlNode {
   type: NodeType.ProcessingInstruction;
   target: string;
   data: string;
 }
 
-export interface DocTypeNode extends XmlNode {
+export interface DocTypeNode extends StmlNode {
   type: NodeType.DocType;
   declaration: string;
 }
 
-export type AnyXmlNode = 
+export type AnyStmlNode = 
   | DocumentNode
   | ElementNode
   | TextNode

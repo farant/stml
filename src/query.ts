@@ -1,4 +1,4 @@
-import type { ElementNode, AnyXmlNode } from './types';
+import type { ElementNode, AnyStmlNode } from './types';
 import { NodeType } from './types';
 import { SelectorParser, matchesSelector } from './selector';
 import { isElement } from './utils';
@@ -6,7 +6,7 @@ import { isElement } from './utils';
 /**
  * Find the first element matching the CSS selector
  */
-export function querySelector(node: AnyXmlNode, selector: string): ElementNode | null {
+export function querySelector(node: AnyStmlNode, selector: string): ElementNode | null {
   const parsed = new SelectorParser(selector).parse();
   
   // Check current node if it's an element
@@ -30,11 +30,11 @@ export function querySelector(node: AnyXmlNode, selector: string): ElementNode |
 /**
  * Find all elements matching the CSS selector
  */
-export function querySelectorAll(node: AnyXmlNode, selector: string): ElementNode[] {
+export function querySelectorAll(node: AnyStmlNode, selector: string): ElementNode[] {
   const parsed = new SelectorParser(selector).parse();
   const results: ElementNode[] = [];
   
-  function traverse(current: AnyXmlNode) {
+  function traverse(current: AnyStmlNode) {
     // Check current node if it's an element
     if (isElement(current) && matchesSelector(current, parsed)) {
       results.push(current);
@@ -66,7 +66,7 @@ export function matches(element: ElementNode, selector: string): boolean {
 export function closest(element: ElementNode, selector: string): ElementNode | null {
   const parsed = new SelectorParser(selector).parse();
   
-  let current: AnyXmlNode | undefined = element;
+  let current: AnyStmlNode | undefined = element;
   while (current) {
     if (isElement(current) && matchesSelector(current, parsed)) {
       return current;

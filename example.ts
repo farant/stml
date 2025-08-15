@@ -1,6 +1,6 @@
-import { parseXml, getElementsByTagName, getTextContent, toXmlString, querySelector, querySelectorAll } from './src';
+import { S } from './src';
 
-const xmlString = `<?xml version="1.0" encoding="UTF-8"?>
+const stmlString = `<?xml version="1.0" encoding="UTF-8"?>
 <bookstore>
   <book category="fiction" id="book1" labels="classic bestseller">
     <title>The Great Gatsby</title>
@@ -29,91 +29,149 @@ const xmlString = `<?xml version="1.0" encoding="UTF-8"?>
   </special-offers>
 </bookstore>`;
 
-console.log('Parsing XML...\n');
-const document = parseXml(xmlString);
+console.log('=== STML Parser with Fluent API ===\n');
 
-console.log('Document parsed successfully!');
-console.log(`Root element: ${document.rootElement?.tagName}\n`);
+// Parse STML and create fluent wrapper
+const doc = S(stmlString);
 
-console.log('=== Using Traditional Methods ===\n');
-const books = getElementsByTagName(document, 'book');
-console.log(`Found ${books.length} books:\n`);
+console.log(`Root element: ${doc.root().tagName()}\n`);
 
-books.forEach((book, index) => {
-  const title = getElementsByTagName(book, 'title')[0];
-  const author = getElementsByTagName(book, 'author')[0];
-  const year = getElementsByTagName(book, 'year')[0];
-  const price = getElementsByTagName(book, 'price')[0];
+// Find and display all books
+console.log('All books:');
+doc.find('book').each((book, index) => {
+  const $book = S(book);
+  const title = $book.find('title').text();
+  const author = $book.find('author').text();
+  const year = $book.find('year').text();
+  const price = $book.find('price');
+  const currency = price.attr('currency');
+  const amount = price.text();
   
-  console.log(`Book ${index + 1}:`);
-  console.log(`  ID: ${book.attributes.get('id')}`);
-  console.log(`  Category: ${book.attributes.get('category')}`);
-  console.log(`  Title: ${title ? getTextContent(title).trim() : 'N/A'}`);
-  console.log(`  Author: ${author ? getTextContent(author).trim() : 'N/A'}`);
-  console.log(`  Year: ${year ? getTextContent(year).trim() : 'N/A'}`);
-  console.log(`  Price: ${price ? `${price.attributes.get('currency')} ${getTextContent(price).trim()}` : 'N/A'}`);
-  console.log();
+  console.log(`\nBook ${index + 1}:`);
+  console.log(`  ID: ${$book.attr('id')}`);
+  console.log(`  Category: ${$book.attr('category')}`);
+  console.log(`  Labels: ${$book.attr('labels')}`);
+  console.log(`  Title: ${title}`);
+  console.log(`  Author: ${author}`);
+  console.log(`  Year: ${year}`);
+  console.log(`  Price: ${currency} ${amount}`);
 });
 
-const specialOffers = getElementsByTagName(document, 'special-offers')[0];
-if (specialOffers && specialOffers.children[0]) {
-  console.log('Special Offers:');
-  console.log(specialOffers.children[0].type === 'CData' 
-    ? (specialOffers.children[0] as any).content.trim()
-    : getTextContent(specialOffers).trim());
-  console.log();
-}
+// Get special offers using CDATA content
+console.log('\nSpecial Offers:');
+const specialOffers = doc.find('special-offers').text().trim();
+console.log(specialOffers);
 
 console.log('\n=== Using CSS Selectors ===\n');
 
-// Find books by ID
-const book1 = querySelector(document, '#book1');
-console.log(`Book with ID 'book1': ${book1 ? getTextContent(querySelector(book1, 'title')!).trim() : 'Not found'}`);
+// Find book by ID
+const book1 = doc.find('#book1');
+console.log(`Book with ID 'book1': ${book1.find('title').text()}`);
 
-// Find all fiction books
-const fictionBooks = querySelectorAll(document, 'book[category="fiction"]');
-console.log(`\nFiction books (${fictionBooks.length}):`);
-fictionBooks.forEach(book => {
-  const title = querySelector(book, 'title');
-  console.log(`  - ${title ? getTextContent(title).trim() : 'Unknown'}`);
+// Find all fiction books using attribute selector
+console.log('\nFiction books:');
+doc.find('book[category="fiction"]').each((book) => {
+  const $book = S(book);
+  console.log(`  - ${$book.find('title').text()}`);
 });
 
 // Find books with 'classic' label
-const classics = querySelectorAll(document, '.classic');
-console.log(`\nClassic books (using labels attribute):`);
-classics.forEach(book => {
-  const title = querySelector(book, 'title');
-  console.log(`  - ${title ? getTextContent(title).trim() : 'Unknown'}`);
+console.log('\nClassic books (using labels/class selector):');
+doc.find('.classic').each((book) => {
+  const $book = S(book);
+  console.log(`  - ${$book.find('title').text()}`);
 });
 
 // Find bestsellers
-const bestsellers = querySelectorAll(document, '.bestseller');
-console.log(`\nBestsellers (${bestsellers.length}):`);
-bestsellers.forEach(book => {
-  const title = querySelector(book, 'title');
-  const price = querySelector(book, 'price');
-  console.log(`  - ${title ? getTextContent(title).trim() : 'Unknown'}: ${price?.attributes.get('currency')} ${price ? getTextContent(price).trim() : 'N/A'}`);
+console.log('\nBestsellers:');
+doc.find('.bestseller').each((book) => {
+  const $book = S(book);
+  const title = $book.find('title').text();
+  const price = $book.find('price');
+  console.log(`  - ${title}: ${price.attr('currency')} ${price.text()}`);
 });
 
-// Complex selector: Find all prices in USD
-const usdPrices = querySelectorAll(document, 'price[currency="USD"]');
-console.log(`\nPrices in USD: ${usdPrices.map(p => getTextContent(p).trim()).join(', ')}`);
+// Complex selector: Find all USD prices
+console.log('\nPrices in USD:');
+const usdPrices = doc.find('price[currency="USD"]')
+  .map((node) => S(node).text())
+  .join(', ');
+console.log(`  ${usdPrices}`);
 
-// Descendant selector: All titles inside bookstore
-const allTitles = querySelectorAll(document, 'bookstore title');
-console.log(`\nAll book titles:`);
-allTitles.forEach(title => {
-  console.log(`  - ${getTextContent(title).trim()}`);
+// Descendant selector: All titles in bookstore
+console.log('\nAll book titles:');
+doc.find('bookstore title').each((title) => {
+  console.log(`  - ${S(title).text()}`);
 });
 
 // Direct child selector
-const directBooks = querySelectorAll(document, 'bookstore > book');
-console.log(`\nDirect children books of bookstore: ${directBooks.length}`);
+const directBookCount = doc.find('bookstore > book').length;
+console.log(`\nDirect children books of bookstore: ${directBookCount}`);
 
-console.log('\n=== Serializing back to XML ===\n');
-if (document.rootElement) {
-  const serialized = toXmlString(document.rootElement);
-  console.log(serialized.substring(0, 200) + '...\n(truncated for brevity)');
-} else {
-  console.log('No root element found');
+console.log('\n=== Manipulation Demo ===\n');
+
+// Add a rating to classic books
+doc.find('.classic').each((book) => {
+  S(book).append('<rating>5 stars</rating>');
+});
+
+console.log('Added ratings to classic books:');
+doc.find('.classic').each((book) => {
+  const $book = S(book);
+  const title = $book.find('title').text();
+  const rating = $book.find('rating').text();
+  console.log(`  - ${title}: ${rating || 'No rating'}`);
+});
+
+// Add a new label to books before 1950
+doc.find('book').each((book) => {
+  const $book = S(book);
+  const year = parseInt($book.find('year').text());
+  if (year < 1950) {
+    $book.addClass('vintage');
+  }
+});
+
+console.log('\nVintage books (year < 1950):');
+doc.find('.vintage').each((book) => {
+  const $book = S(book);
+  console.log(`  - ${$book.find('title').text()} (${$book.find('year').text()})`);
+});
+
+// Filter books by price
+console.log('\nBooks under $12:');
+doc.find('book')
+  .filter((node) => {
+    const price = parseFloat(S(node).find('price').text());
+    return price < 12;
+  })
+  .each((book) => {
+    const $book = S(book);
+    const title = $book.find('title').text();
+    const price = $book.find('price');
+    console.log(`  - ${title}: ${price.attr('currency')} ${price.text()}`);
+  });
+
+// Get parent of a specific element
+const gatsby = doc.find('title')
+  .filter((node) => S(node).text() === 'The Great Gatsby')
+  .first();
+
+if (gatsby.hasNodes()) {
+  const bookElement = gatsby.parent();
+  console.log(`\n"The Great Gatsby" parent tag: ${bookElement.tagName()}`);
+  console.log(`Parent ID: ${bookElement.attr('id')}`);
 }
+
+// Count elements
+console.log('\n=== Statistics ===');
+console.log(`Total books: ${doc.find('book').length}`);
+console.log(`Fiction books: ${doc.find('book[category="fiction"]').length}`);
+console.log(`Classic books: ${doc.find('.classic').length}`);
+console.log(`Bestsellers: ${doc.find('.bestseller').length}`);
+console.log(`Vintage books: ${doc.find('.vintage').length}`);
+
+// Serialize back to STML (showing first 400 chars)
+console.log('\n=== Serialized STML (first 400 chars) ===\n');
+const serialized = doc.root().toString();
+console.log(serialized.substring(0, 400) + '...\n(truncated for brevity)');

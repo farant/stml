@@ -1,17 +1,18 @@
-export { XmlParser } from './parser';
+export { StmlParser } from './parser';
 export { Tokenizer, TokenType } from './tokenizer';
 export type { Token } from './tokenizer';
 export * from './types';
 export * from './utils';
 export * from './query';
+export { Stml, stml, S } from './stml';
 
-import { XmlParser } from './parser';
+import { StmlParser } from './parser';
 
-export function parseXml(xml: string) {
-  const parser = new XmlParser(xml);
+export function parseStml(stml: string) {
+  const parser = new StmlParser(stml);
   return parser.parse();
 }
 
-export function parseXmlSync(xml: string) {
-  return parseXml(xml);
+export function parseStmlSync(stml: string) {
+  return parseStml(stml);
 }

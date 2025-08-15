@@ -9,10 +9,10 @@ import type {
   CDataNode,
   ProcessingInstructionNode,
   DocTypeNode,
-  AnyXmlNode
+  AnyStmlNode
 } from './types';
 
-export class XmlParser {
+export class StmlParser {
   private tokens: Token[];
   private position: number = 0;
 
@@ -150,7 +150,7 @@ export class XmlParser {
     }
   }
 
-  private parseNode(): AnyXmlNode | null {
+  private parseNode(): AnyStmlNode | null {
     const token = this.peek();
 
     switch (token.type) {

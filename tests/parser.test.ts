@@ -1,12 +1,12 @@
 import { describe, test, expect } from 'bun:test';
-import { XmlParser } from '../src/parser';
+import { StmlParser } from '../src/parser';
 import { NodeType } from '../src/types';
-import { getElementsByTagName, getElementById, getTextContent, toXmlString } from '../src/utils';
+import { getElementsByTagName, getElementById, getTextContent, toStmlString } from '../src/utils';
 
-describe('XML Parser', () => {
-  test('should parse simple XML', () => {
+describe('STML Parser', () => {
+  test('should parse simple STML', () => {
     const xml = '<root>Hello World</root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.type).toBe(NodeType.Document);
@@ -16,9 +16,9 @@ describe('XML Parser', () => {
     expect(doc.rootElement?.children[0]?.type).toBe(NodeType.Text);
   });
 
-  test('should parse XML with attributes', () => {
+  test('should parse STML with attributes', () => {
     const xml = '<person name="John" age="30" />';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement?.attributes.get('name')).toBe('John');
@@ -35,7 +35,7 @@ describe('XML Parser', () => {
         </author>
       </book>
     `;
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement?.tagName).toBe('book');
@@ -48,7 +48,7 @@ describe('XML Parser', () => {
 
   test('should parse self-closing tags', () => {
     const xml = '<root><empty/><another /></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
@@ -60,7 +60,7 @@ describe('XML Parser', () => {
 
   test('should parse comments', () => {
     const xml = '<root><!-- This is a comment --><data>test</data></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
@@ -71,7 +71,7 @@ describe('XML Parser', () => {
 
   test('should parse CDATA sections', () => {
     const xml = '<root><![CDATA[<html>Some HTML</html>]]></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
@@ -82,7 +82,7 @@ describe('XML Parser', () => {
 
   test('should parse processing instructions', () => {
     const xml = '<?xml version="1.0" encoding="UTF-8"?><root>data</root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.children[0]?.type).toBe(NodeType.ProcessingInstruction);
@@ -91,7 +91,7 @@ describe('XML Parser', () => {
 
   test('should parse DOCTYPE declaration', () => {
     const xml = '<!DOCTYPE html><html><body>test</body></html>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.docType).toBeDefined();
@@ -100,7 +100,7 @@ describe('XML Parser', () => {
 
   test('should handle namespaces', () => {
     const xml = '<root xmlns:custom="http://example.com"><custom:element>value</custom:element></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
@@ -114,14 +114,14 @@ describe('XML Parser', () => {
 
   test('should throw error on mismatched tags', () => {
     const xml = '<root><nested>content</root></nested>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     
     expect(() => parser.parse()).toThrow('Mismatched tags');
   });
 
   test('should handle mixed content', () => {
     const xml = '<p>This is <b>bold</b> and <i>italic</i> text.</p>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
@@ -135,7 +135,7 @@ describe('XML Parser', () => {
 
   test('getElementById should find element by id', () => {
     const xml = '<root><div id="test">Content</div><div id="another">More</div></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     const element = getElementById(doc, 'test');
@@ -146,20 +146,20 @@ describe('XML Parser', () => {
 
   test('getElementsByTagName should find all matching elements', () => {
     const xml = '<root><item>1</item><item>2</item><nested><item>3</item></nested></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     const items = getElementsByTagName(doc, 'item');
     expect(items.length).toBe(3);
   });
 
-  test('toXmlString should serialize back to XML', () => {
+  test('toStmlString should serialize back to STML', () => {
     const xml = '<root><child attr="value">text</child></root>';
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.rootElement).toBeDefined();
-    const serialized = toXmlString(doc.rootElement!);
+    const serialized = toStmlString(doc.rootElement!);
     expect(serialized).toContain('<root>');
     expect(serialized).toContain('<child attr="value">');
     expect(serialized).toContain('text');
@@ -182,7 +182,7 @@ describe('XML Parser', () => {
         </body>
       </note>`;
     
-    const parser = new XmlParser(xml);
+    const parser = new StmlParser(xml);
     const doc = parser.parse();
     
     expect(doc.docType?.declaration).toBe('note');
