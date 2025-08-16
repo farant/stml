@@ -99,6 +99,20 @@ export class StmlParser {
       element.namespacePrefix = prefix;
     }
 
+    // Check if this raw tag has captured content from forward capture
+    if ((openTag as any).capturedContent !== undefined) {
+      // Use the captured content directly
+      const textNode: TextNode = {
+        type: NodeType.Text,
+        content: (openTag as any).capturedContent
+      };
+      textNode.parent = element;
+      element.children.push(textNode);
+      
+      // No closing tag needed for forward capture raw tags
+      return element;
+    }
+
     // The next token should be the raw content as text
     if (this.peek().type === TokenType.Text) {
       const textToken = this.consume();

@@ -4,6 +4,27 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - Raw Tag Forward Capture (Line Capture)
+
+**User Request:** Implement forward capture for raw/literal tags where `<tag! (>` captures the rest of the current line as literal text, `<tag! ((>` captures current line + next line, etc.
+
+**Changes Made:**
+- Modified tokenizer to allow raw tags with forward capture operators
+- Implemented line-based capture logic for raw tags with forward capture
+  - `<tag! (>` captures rest of current line
+  - `<tag! ((>` captures rest of current line + 1 more line  
+  - `<tag! (((>` captures rest of current line + 2 more lines, etc.
+- Raw captured content is stored as literal text (no parsing)
+- Parser handles raw tags with captured content (no closing tag needed)
+- Added `isRawContent` getter to Stml class for checking raw elements
+- Fixed Windows line ending support in line capture
+- Created comprehensive test suite in tests/raw-capture.test.ts (14 tests)
+- Updated existing capture operator tests to reflect new feature
+
+**Tests:** All 298 tests passing ✅
+
+---
+
 ## 2025-08-16 - Capture Operators Implementation
 
 **User Request:** Add new capture operator syntax for capturing sibling nodes as children. Forward capture `<tag (>`, backward capture `<) tag >`, and sandwich capture `<= tag =>`. Bang tags with capture operators are not supported. Later clarified that nested captures should follow capture-then-process rule where inner captures process before outer captures.

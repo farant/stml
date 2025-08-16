@@ -36,6 +36,26 @@ Tags with a `!` suffix treat their content as raw text, preserving all special c
 </script>
 ```
 
+#### Raw Tag Forward Capture
+
+Raw tags can use forward capture operators to capture a specific number of lines as literal text:
+
+```stml
+<code! (>const x = 5;  // Captures rest of current line
+const y = 10;         // This is not captured
+
+<code! ((>function test() {  // Captures current line
+  return true;               // Plus one more line
+}                           // This is not captured
+
+<code! (((>line 1  // Captures current line
+line 2            // Plus next line
+line 3            // Plus one more (3 lines total)
+line 4            // Not captured
+```
+
+This is useful for embedding code snippets or literal content without closing tags.
+
 ### 3. Smart Whitespace Trimming
 
 STML automatically normalizes indentation in multiline text content, removing unnecessary leading spaces while preserving relative indentation.

@@ -77,6 +77,10 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
       if ((element as any).__forwardCapture) {
         const captureCount = (element as any).__forwardCapture as number;
         
+        // Note: Raw content tags with forward capture are handled at the tokenizer level
+        // They don't reach this point with __forwardCapture set
+        
+        // Regular forward capture logic for non-raw tags
         // Calculate how many raw siblings we need to process
         // We need to account for nested captures that will consume siblings
         let rawSiblingsNeeded = 0;

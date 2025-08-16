@@ -397,6 +397,14 @@ export class Stml {
   }
 
   /**
+   * Check if the first element is a raw content element
+   */
+  get isRawContent(): boolean | undefined {
+    const firstElement = this.nodes.find(isElement);
+    return firstElement?.isRawContent;
+  }
+
+  /**
    * Add a class (using labels attribute)
    */
   addClass(className: string): Stml {

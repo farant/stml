@@ -319,10 +319,13 @@ multiple lines
     });
   });
 
-  describe('Bang tags with capture not supported', () => {
-    test('should throw error for bang tag with forward capture', () => {
+  describe('Bang tags with capture operators', () => {
+    test('bang tag with forward capture now captures lines', () => {
       const stml = `<code! (>some content`;
-      expect(() => S(stml)).toThrow('Raw content tags (!) cannot be used with capture operators');
+      const doc = S(stml);
+      const code = doc.find('code').first();
+      expect(code?.isRawContent).toBe(true);
+      expect(code?.text()).toBe('some content');
     });
 
     test('inline bang tags work without capture', () => {

@@ -386,9 +386,11 @@ export class Tokenizer {
       this.consume();
     }
     
-    // Bang tags cannot be used with capture operators
+    // Raw content tags with capture operators have special line-based behavior
+    // Regular tags cannot use capture operators with raw content
     if (isRawContent && captureCount > 0) {
-      throw new Error(`Raw content tags (!) cannot be used with capture operators at line ${this.line}, column ${this.column}`);
+      // This is allowed - it will capture lines as literal text
+      // The captureCount indicates how many lines to capture
     }
     
     // Only parse attributes if not a forward capture
@@ -416,10 +418,56 @@ export class Tokenizer {
     this.consume();
     
     if (captureCount > 0) {
-      // Forward capture tag - no attributes allowed
+      // Special handling for raw content tags with forward capture
+      if (isRawContent) {
+        // For raw tags with forward capture, we immediately capture lines after the >
+        // This creates a RawOpenTag with the captured content
+        const capturedLines: string[] = [];
+        
+        // Start from current position (right after >)
+        // Capture the rest of the current line first
+        let lineStart = this.position;
+        while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
+          this.consume();
+        }
+        
+        // Add the first line (even if empty)
+        capturedLines.push(this.input.substring(lineStart, this.position));
+        
+        // Capture additional lines if needed
+        for (let i = 1; i < captureCount && this.position < this.input.length; i++) {
+          // Skip the line ending
+          if (this.peek() === '\r' && this.peek(1) === '\n') {
+            this.consume(2); // Windows line ending
+          } else if (this.peek() === '\n' || this.peek() === '\r') {
+            this.consume(); // Unix or old Mac line ending
+          } else {
+            break; // No more lines
+          }
+          
+          // Capture the next line
+          lineStart = this.position;
+          while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
+            this.consume();
+          }
+          capturedLines.push(this.input.substring(lineStart, this.position));
+        }
+        
+        return {
+          type: TokenType.RawOpenTag,
+          value: name,
+          position: start,
+          line: startLine,
+          column: startColumn,
+          attributes: new Map(),
+          capturedContent: capturedLines.join('\n')
+        } as any;
+      }
+      
+      // Regular forward capture tag (non-raw)
       return {
         type: TokenType.ForwardCaptureTag,
-        value: name + (isRawContent ? '!' : ''),
+        value: name,
         captureCount,
         position: start,
         line: startLine,
@@ -540,7 +588,9 @@ export class Tokenizer {
       const tag = this.parseTag();
       
       // Check if this is a raw content tag
-      if (tag.type === TokenType.RawOpenTag) {
+      // But don't enter raw content mode if it has captured content (forward capture)
+      const hasCaptured = (tag as any).capturedContent !== undefined;
+      if (tag.type === TokenType.RawOpenTag && !hasCaptured) {
         this.inRawContent = true;
         this.rawContentTag = tag.value;
       }
