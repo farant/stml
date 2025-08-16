@@ -65,6 +65,33 @@ export class SelectorParser {
     return this.consumeWhile(c => /[a-zA-Z0-9_-]/.test(c));
   }
 
+  private parseClassIdentifier(): string {
+    // Parse class identifier with namespace support (foo::bar::baz)
+    // Also consume any : characters as part of the identifier for cases like ::::
+    let result = '';
+    while (this.position < this.input.length) {
+      // First get alphanumeric part
+      const part = this.consumeWhile(c => /[a-zA-Z0-9_-]/.test(c));
+      result += part;
+      
+      // Check for colons (could be :: or :::: etc)
+      if (this.peek() === ':') {
+        // Consume all consecutive colons
+        const colons = this.consumeWhile(c => c === ':');
+        result += colons;
+        
+        // If there's no more content or it's not alphanumeric, we're done
+        if (this.position >= this.input.length || !/[a-zA-Z0-9_-]/.test(this.peek())) {
+          break;
+        }
+        // Otherwise continue to get the next part
+      } else {
+        break;
+      }
+    }
+    return result;
+  }
+
   private parseAttributeSelector(): Selector {
     this.consume(); // [
     this.skipWhitespace();
@@ -142,7 +169,7 @@ export class SelectorParser {
       }
     } else if (this.peek() === '.') {
       this.consume();
-      const className = this.parseIdentifier();
+      const className = this.parseClassIdentifier();
       selector = { type: SelectorType.Class, value: className };
     } else if (this.peek() === '[') {
       selector = this.parseAttributeSelector();
@@ -158,7 +185,7 @@ export class SelectorParser {
     while (this.position < this.input.length) {
       if (this.peek() === '.') {
         this.consume();
-        const className = this.parseIdentifier();
+        const className = this.parseClassIdentifier();
         selector = combineSelectors(selector!, { type: SelectorType.Class, value: className });
       } else if (this.peek() === '#') {
         this.consume();
@@ -381,7 +408,21 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
       const labelsAttr = element.attributes.get('labels')?.split(/\s+/) || [];
       const classes = [...classAttr, ...labelsAttr];
       const selectorClasses = selector.value?.split(/\s+/) || [];
-      return selectorClasses.every(cls => classes.includes(cls));
+      
+      return selectorClasses.every(cls => {
+        // Check if this is a namespace selector (ends with ::)
+        if (cls.endsWith('::')) {
+          const namespace = cls.slice(0, -2); // Remove trailing ::
+          // Check if any class starts with this namespace
+          return classes.some(c => {
+            // Must start with namespace:: (not just namespace)
+            return c.startsWith(namespace + '::');
+          });
+        } else {
+          // Exact match for non-namespace selectors
+          return classes.includes(cls);
+        }
+      });
       
     case SelectorType.Attribute:
       if (!selector.attribute) return false;

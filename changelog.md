@@ -4,6 +4,32 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - Namespace Support for Labels
+
+**User Request:** Add namespace support for labels using `::` separator. Labels can be namespaced like `foo::bar` or `foo::bar::baz`. Selectors like `.foo::` match all labels in that namespace, while `.foo::bar` matches exactly.
+
+**Changes Made:**
+- Updated `parseClassIdentifier()` method to handle `::` in class names
+  - Supports nested namespaces (e.g., `ui::form::input`)
+  - Handles edge cases like `::::` sequences
+- Modified class selector matching logic for namespace support
+  - `.foo::` matches all labels starting with `foo::`
+  - `.foo::bar` matches exactly `foo::bar`
+  - Regular labels without `::` continue to work normally
+- Works with both `labels` and `class` attributes
+- Added comprehensive test suite in `tests/namespace-labels.test.ts` (18 tests)
+  - Tests basic namespace labels
+  - Tests namespace selector matching
+  - Tests complex selectors with namespaces
+  - Tests edge cases
+  - Tests fluent API integration
+- Updated STML specification documentation
+- All existing tests continue to pass
+
+**Tests:** All 379 tests passing ✅
+
+---
+
 ## 2025-08-16 - NanoID with Dash Formatting
 
 **User Request:** Allow optional dashes in NIDs that are ignored (for visual/formatting purposes) with default formatting as 7-7-7 pattern.

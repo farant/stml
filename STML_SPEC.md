@@ -120,17 +120,40 @@ Features:
 - Can be nested within other elements or fragments
 - Useful for grouping without adding wrapper elements
 
-### 5. Labels Attribute
+### 5. Labels Attribute with Namespace Support
 
-STML introduces the `labels` attribute as a first-class citizen for classification, similar to HTML's `class` attribute.
+STML introduces the `labels` attribute as a first-class citizen for classification, similar to HTML's `class` attribute, with added namespace support using `::`.
 
 ```stml
 <element labels="primary important featured">Content</element>
+<element labels="ui::button state::active">Namespaced labels</element>
+<element labels="ui::form::input validation::error">Nested namespaces</element>
 ```
 
+Features:
 - Space-separated values for multiple labels
-- CSS selector `.label` syntax is supported
+- Namespace support with `::` separator (e.g., `ui::button`, `theme::dark`)
+- Nested namespaces allowed (e.g., `ui::form::input`)
+- CSS selector `.label` syntax is supported for all labels
+- Namespace selectors: `.ui::` matches all labels in `ui` namespace
 - Works alongside traditional `class` attribute for compatibility
+
+#### Namespace Selectors
+
+```javascript
+// Exact match
+S(doc).find('.ui::button');        // Matches labels="ui::button"
+
+// Namespace match (note the trailing ::)
+S(doc).find('.ui::');              // Matches all in ui namespace
+S(doc).find('.ui::form::');        // Matches all in ui::form namespace
+
+// Combining namespaces
+S(doc).find('.ui::button.state::active'); // Multiple namespace conditions
+
+// Mixed with regular labels
+S(doc).find('.primary.ui::button'); // Regular and namespaced labels
+```
 
 ### 6. UUID and NanoID Attribute Auto-Generation
 
@@ -191,6 +214,8 @@ Supported selectors:
 - Type selectors: `book`
 - ID selectors: `#myId`
 - Class selectors: `.myLabel` (matches `labels` and `class` attributes)
+  - Namespace selectors: `.ui::` (matches all labels in namespace)
+  - Exact namespace labels: `.ui::button` (exact match)
 - UUID prefix selectors: `##550e8` (Git-style hash matching)
 - Attribute selectors: `[attr="value"]`, `[attr^="prefix"]`, etc.
 - Pseudo-classes: `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:root`, `:not()`
