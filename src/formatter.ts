@@ -1,6 +1,7 @@
 import { NodeType } from './types';
 import type { AnyStmlNode, ElementNode, TextNode } from './types';
 import { escapeStml } from './utils';
+import { generateUUID } from './uuid';
 
 export interface FormatOptions {
   mode: 'stml' | 'xml';
@@ -193,7 +194,18 @@ export class StmlFormatter {
     
     // Collect attributes
     for (const [key, value] of node.attributes) {
-      entries.push([key, value]);
+      // Special handling for uuid attribute
+      if (key === 'uuid') {
+        if (value === 'true') {
+          // Generate a new UUID for boolean uuid attribute
+          entries.push(['uuid', generateUUID()]);
+        } else {
+          // Uppercase existing UUID values
+          entries.push(['uuid', value.toUpperCase()]);
+        }
+      } else {
+        entries.push([key, value]);
+      }
     }
     
     // Sort if requested
@@ -204,7 +216,11 @@ export class StmlFormatter {
     // Format each attribute
     const formatted = entries.map(([key, value]) => {
       if (this.options.mode === 'stml' && value === 'true' && !key.includes(':')) {
-        // Boolean attribute in STML
+        // Boolean attribute in STML (but not uuid, which should always have a value)
+        if (key === 'uuid') {
+          // UUID should never be formatted as boolean even if something went wrong
+          return `${key}="${escapeStml(value)}"`;
+        }
         return key;
       }
       return `${key}="${escapeStml(value)}"`;

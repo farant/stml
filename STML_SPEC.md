@@ -132,7 +132,28 @@ STML introduces the `labels` attribute as a first-class citizen for classificati
 - CSS selector `.label` syntax is supported
 - Works alongside traditional `class` attribute for compatibility
 
-### 6. CSS Selectors
+### 6. UUID Attribute Auto-Generation
+
+The `uuid` attribute has special behavior when used as a boolean attribute during formatting:
+
+```stml
+<!-- Input STML -->
+<item uuid>Content</item>
+<item uuid>Another item</item>
+<item uuid="abc12345-0000-0000-0000-000000000000">Existing</item>
+
+<!-- After formatting -->
+<item uuid="550E8400-E29B-41D4-A716-446655440000">Content</item>
+<item uuid="6BA7B810-9DAD-11D1-80B4-00C04FD430C8">Another item</item>
+<item uuid="ABC12345-0000-0000-0000-000000000000">Existing</item>
+```
+
+- Boolean `uuid` attributes (no value) generate UUID v4 on format
+- All UUIDs are automatically uppercased during formatting
+- Each format operation generates new UUIDs for boolean attributes
+- Works on any element including fragments
+
+### 7. CSS Selectors
 
 Full CSS selector support optimized for tree structures:
 
@@ -144,11 +165,31 @@ Supported selectors:
 - Type selectors: `book`
 - ID selectors: `#myId`
 - Class selectors: `.myLabel` (matches `labels` and `class` attributes)
+- UUID prefix selectors: `##550e8` (Git-style hash matching)
 - Attribute selectors: `[attr="value"]`, `[attr^="prefix"]`, etc.
 - Pseudo-classes: `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:root`, `:not()`
 - Combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
 
-### 6. Fluent API
+#### UUID Prefix Selector
+
+The `##` selector matches elements by UUID prefix, similar to Git commit hashes:
+
+```javascript
+// Match by short UUID prefix
+S(doc).find('##550e8');  // Matches uuid="550e8400-e29b-41d4-a716-446655440000"
+
+// Dashes are ignored in matching
+S(doc).find('##550e-8400');  // Also matches the same UUID
+
+// Combine with other selectors
+S(doc).find('item##abc');     // Item elements with UUID starting with 'abc'
+S(doc).find('##def.primary');  // Primary class with UUID starting with 'def'
+
+// Use in transclusion
+'<<##abc12>>'  // Transclude element with UUID starting with 'abc12'
+```
+
+### 8. Fluent API
 
 STML provides a jQuery-like fluent API for intuitive manipulation:
 
@@ -162,7 +203,7 @@ doc.find('book')
    .append('<rating>5</rating>');
 ```
 
-### 7. Enhanced Manipulation
+### 9. Enhanced Manipulation
 
 Built-in methods for common operations:
 

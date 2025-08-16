@@ -8,7 +8,8 @@ export enum SelectorType {
   Attribute = 'Attribute',
   Universal = 'Universal',
   Pseudo = 'Pseudo',
-  Combinator = 'Combinator'
+  Combinator = 'Combinator',
+  UuidPrefix = 'UuidPrefix'
 }
 
 export enum CombinatorType {
@@ -129,8 +130,15 @@ export class SelectorParser {
       selector = { type: SelectorType.Universal };
     } else if (this.peek() === '#') {
       this.consume();
-      const id = this.parseIdentifier();
-      selector = { type: SelectorType.Id, value: id };
+      // Check for UUID prefix selector (##)
+      if (this.peek() === '#') {
+        this.consume();
+        const uuidPrefix = this.consumeWhile(c => /[0-9a-fA-F-]/.test(c));
+        selector = { type: SelectorType.UuidPrefix, value: uuidPrefix };
+      } else {
+        const id = this.parseIdentifier();
+        selector = { type: SelectorType.Id, value: id };
+      }
     } else if (this.peek() === '.') {
       this.consume();
       const className = this.parseIdentifier();
@@ -153,8 +161,16 @@ export class SelectorParser {
         selector = combineSelectors(selector!, { type: SelectorType.Class, value: className });
       } else if (this.peek() === '#') {
         this.consume();
-        const id = this.parseIdentifier();
-        selector = combineSelectors(selector!, { type: SelectorType.Id, value: id });
+        // Check for UUID prefix selector (##)
+        if (this.peek() === '#') {
+          this.consume();
+          // Parse UUID prefix - can contain hex digits and dashes
+          const uuidPrefix = this.consumeWhile(c => /[0-9a-fA-F-]/.test(c));
+          selector = combineSelectors(selector!, { type: SelectorType.UuidPrefix, value: uuidPrefix });
+        } else {
+          const id = this.parseIdentifier();
+          selector = combineSelectors(selector!, { type: SelectorType.Id, value: id });
+        }
       } else if (this.peek() === '[') {
         const attrSel = this.parseAttributeSelector();
         selector = combineSelectors(selector!, attrSel);
@@ -398,6 +414,21 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
       
     case SelectorType.Pseudo:
       return matchesPseudoClass(element, selector.pseudoClass || '', selector.pseudoArgs);
+      
+    case SelectorType.UuidPrefix:
+      // Match UUID attribute by prefix, ignoring dashes in both the selector and attribute value
+      const uuidValue = element.attributes.get('uuid');
+      if (!uuidValue) return false;
+      
+      // Empty prefix shouldn't match anything
+      if (!selector.value || selector.value.trim() === '') return false;
+      
+      // Remove dashes from both values for comparison
+      const normalizedUuid = uuidValue.replace(/-/g, '').toLowerCase();
+      const normalizedPrefix = selector.value.replace(/-/g, '').toLowerCase();
+      
+      // Check if the UUID starts with the prefix
+      return normalizedUuid.startsWith(normalizedPrefix);
       
     default:
       return false;

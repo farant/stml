@@ -4,6 +4,70 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - UUID Uppercase Formatting
+
+**User Request:** Make the formatter automatically convert all UUIDs to uppercase.
+
+**Changes Made:**
+- Modified UUID generator to return uppercase UUIDs
+  - Updated `generateUUID()` to use uppercase hex digits
+  - Native `crypto.randomUUID()` result is uppercased
+- Updated formatter to uppercase existing UUID values
+  - Any `uuid` attribute value is converted to uppercase during formatting
+  - Applies to both auto-generated and existing UUIDs
+- UUID prefix selector remains case-insensitive for matching
+- Added test suite `tests/uuid-uppercase.test.ts` (10 tests)
+- Updated existing UUID tests to expect uppercase format
+
+**Tests:** All 336 tests passing ✅
+
+---
+
+## 2025-08-16 - UUID Prefix Selector (Git-style Hash Matching)
+
+**User Request:** Add special selector `##` for matching UUIDs by prefix (like Git commit hashes). Should match ignoring dashes and only require enough characters for unique identification.
+
+**Changes Made:**
+- Added new `SelectorType.UuidPrefix` to selector system
+- Implemented `##` prefix parsing in CSS selector parser
+  - Can appear at start of selector: `##550e8`
+  - Can combine with other selectors: `item##abc`, `##def.primary`
+  - Works in complex selectors: `parent ##child`
+- UUID matching logic:
+  - Ignores dashes in both selector and UUID value
+  - Case-insensitive comparison
+  - Matches by prefix (like Git short hashes)
+  - Empty prefix returns no matches
+- Works with CSS selectors and transclusion syntax
+- Added comprehensive test suite in `tests/uuid-selector.test.ts` (10 active tests)
+- Exported selector types from main index
+
+**Tests:** All 326 tests passing ✅ (2 skipped for future enhancement)
+
+---
+
+## 2025-08-16 - UUID Attribute Auto-Generation
+
+**User Request:** Add special handling for `uuid` attribute - when it's a boolean attribute (no value), automatically generate a UUID v4 when formatting. If it already has a value, preserve it.
+
+**Changes Made:**
+- Created `src/uuid.ts` with UUID v4 generation function
+  - Uses `crypto.randomUUID()` when available
+  - Falls back to manual generation for older environments
+- Modified formatter to detect boolean `uuid` attributes
+  - When `uuid` attribute has value "true" (boolean), generates new UUID v4
+  - Existing UUID values are preserved as-is
+  - Works in both STML and XML formatting modes
+- UUID generation happens during formatting, not parsing
+  - Original document structure is preserved
+  - Each format operation generates new UUIDs
+- Added comprehensive test suite in `tests/uuid.test.ts` (12 tests)
+- Exported `generateUUID` function from main index
+
+**Tests:** All 316 tests passing ✅
+
+---
+
 ## 2025-08-16 - Raw Tag Forward Capture (Line Capture) with Smart Dedenting
 
 **User Request:** Implement forward capture for raw/literal tags where `<tag! (>` captures lines as literal text. Added smart behavior where if the tag is followed only by whitespace/newline, it skips that line and captures the next N lines with automatic dedenting.
