@@ -132,10 +132,11 @@ STML introduces the `labels` attribute as a first-class citizen for classificati
 - CSS selector `.label` syntax is supported
 - Works alongside traditional `class` attribute for compatibility
 
-### 6. UUID Attribute Auto-Generation
+### 6. UUID and NanoID Attribute Auto-Generation
 
-The `uuid` attribute has special behavior when used as a boolean attribute during formatting:
+The `uuid` and `nid` attributes have special behavior when used as boolean attributes during formatting:
 
+#### UUID Generation
 ```stml
 <!-- Input STML -->
 <item uuid>Content</item>
@@ -151,7 +152,32 @@ The `uuid` attribute has special behavior when used as a boolean attribute durin
 - Boolean `uuid` attributes (no value) generate UUID v4 on format
 - All UUIDs are automatically uppercased during formatting
 - Each format operation generates new UUIDs for boolean attributes
-- Works on any element including fragments
+
+#### NanoID Generation
+```stml
+<!-- Input STML -->
+<item nid>Content</item>
+<item nid>Another item</item>
+<item nid="abc123xyz456def789ghi">Existing 21-char</item>
+<item nid="custom-id">Existing custom</item>
+
+<!-- After formatting -->
+<item nid="K8N3P5X-7Y9A2B4-C6D8E1F">Content</item>
+<item nid="M2Q4S6U-8V1W3X5-Y7Z9B2D">Another item</item>
+<item nid="ABC123X-YZ456DE-F789GHI">Existing 21-char</item>
+<item nid="CUSTOM-ID">Existing custom</item>
+```
+
+- Boolean `nid` attributes (no value) generate 21-character NanoID on format
+- Uses alphabet: 0-9 and A-Z (excluding 'O' to avoid confusion with '0')
+- Formatted with dashes in 7-7-7 pattern for readability
+- Dashes are optional and ignored during matching (visual formatting only)
+- All NanoIDs are automatically uppercased during formatting
+- Any 'O' in existing values is converted to '0' for consistency
+- 21-character values are automatically formatted with dashes
+- Each format operation generates new NanoIDs for boolean attributes
+
+Both work on any element including fragments
 
 ### 7. CSS Selectors
 
@@ -170,24 +196,37 @@ Supported selectors:
 - Pseudo-classes: `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:root`, `:not()`
 - Combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
 
-#### UUID Prefix Selector
+#### UUID/NanoID Prefix Selector
 
-The `##` selector matches elements by UUID prefix, similar to Git commit hashes:
+The `##` selector matches elements by UUID or NanoID prefix, similar to Git commit hashes:
 
 ```javascript
 // Match by short UUID prefix
 S(doc).find('##550e8');  // Matches uuid="550e8400-e29b-41d4-a716-446655440000"
 
-// Dashes are ignored in matching
-S(doc).find('##550e-8400');  // Also matches the same UUID
+// Match by NanoID prefix
+S(doc).find('##K8N3P');  // Matches nid="K8N3P5X-7Y9A2B4-C6D8E1F"
+
+// Dashes are ignored in both UUID and NanoID matching
+S(doc).find('##550e-8400');  // Matches UUID
+S(doc).find('##K8N-3P5');   // Matches NanoID with or without dashes
+
+// O and 0 are interchangeable in matching
+S(doc).find('##ABC0');  // Matches nid="ABC0123..." or nid="ABCO123..."
 
 // Combine with other selectors
-S(doc).find('item##abc');     // Item elements with UUID starting with 'abc'
-S(doc).find('##def.primary');  // Primary class with UUID starting with 'def'
+S(doc).find('item##abc');     // Item elements with UUID/NID starting with 'abc'
+S(doc).find('##def.primary');  // Primary class with UUID/NID starting with 'def'
 
 // Use in transclusion
-'<<##abc12>>'  // Transclude element with UUID starting with 'abc12'
+'<<##abc12>>'  // Transclude element with UUID/NID starting with 'abc12'
 ```
+
+Features:
+- Matches both `uuid` and `nid` attributes
+- Case-insensitive matching
+- Ignores dashes in both UUIDs and NanoIDs
+- Treats 'O' and '0' as interchangeable for NanoID compatibility
 
 ### 8. Fluent API
 

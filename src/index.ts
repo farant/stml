@@ -7,7 +7,7 @@ export * from './query';
 export { Stml, stml, S } from './stml';
 export { formatStml, formatXml, prettyPrint, StmlFormatter } from './formatter';
 export type { FormatOptions } from './formatter';
-export { generateUUID } from './uuid';
+export { generateUUID, generateNanoId, formatNanoId } from './uuid';
 export { resolveTransclusion, expandTransclusions, hasTransclusions } from './transclusion';
 export type { TransclusionOptions } from './transclusion';
 export { 

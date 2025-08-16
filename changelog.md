@@ -4,6 +4,54 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - NanoID with Dash Formatting
+
+**User Request:** Allow optional dashes in NIDs that are ignored (for visual/formatting purposes) with default formatting as 7-7-7 pattern.
+
+**Changes Made:**
+- Updated `generateNanoId()` to format with dashes by default (7-7-7 pattern)
+  - Optional parameter to generate without formatting
+  - Returns format like: `K8N3P5X-7Y9A2B4-C6D8E1F`
+- Added `formatNanoId()` function to normalize dash formatting
+  - Adds dashes to 21-character NIDs in 7-7-7 pattern
+  - Preserves non-21-char values as-is
+- Updated formatter to normalize NID dash formatting
+  - Auto-formats 21-character NIDs with dashes
+  - Preserves custom-length NIDs
+- Updated selector to ignore dashes in NID matching
+  - Dashes treated as optional formatting
+  - Selector `##ABC-123` matches `ABC123XYZ...` or `ABC-123-XYZ...`
+- Updated all tests for dash formatting (25 tests total)
+- Updated documentation with formatting examples
+- Exported `formatNanoId` from main index
+
+**Tests:** All 361 tests passing ✅
+
+---
+
+## 2025-08-16 - NanoID Attribute Auto-Generation
+
+**User Request:** Add a nanoid option with `nid` attribute that generates 21 character IDs using 0-9 and A-Z (no lowercase), excluding O for readability. The ## selector should match both uuid and nid attributes, with O/0 being interchangeable.
+
+**Changes Made:**
+- Created `generateNanoId()` function in uuid.ts
+  - Generates 21 character IDs using alphabet: 0-9, A-Z (excluding O)
+  - Uses crypto.getRandomValues when available for better randomness
+- Modified formatter to handle `nid` attributes like `uuid`
+  - Boolean `nid` attributes generate new NanoIDs on format
+  - Existing nid values are uppercased and O is replaced with 0
+- Updated ## selector to match both uuid and nid attributes
+  - Case-insensitive matching for both
+  - O and 0 are treated as interchangeable for NanoID compatibility
+  - Fixed selector parser to accept full alphanumeric range (not just hex)
+- Added comprehensive test suite in `tests/nanoid.test.ts` (21 tests)
+- Updated STML specification documentation
+- Exported `generateNanoId` from main index
+
+**Tests:** All 357 tests passing ✅
+
+---
+
 ## 2025-08-16 - UUID Uppercase Formatting
 
 **User Request:** Make the formatter automatically convert all UUIDs to uppercase.

@@ -130,11 +130,12 @@ export class SelectorParser {
       selector = { type: SelectorType.Universal };
     } else if (this.peek() === '#') {
       this.consume();
-      // Check for UUID prefix selector (##)
+      // Check for UUID/NID prefix selector (##)
       if (this.peek() === '#') {
         this.consume();
-        const uuidPrefix = this.consumeWhile(c => /[0-9a-fA-F-]/.test(c));
-        selector = { type: SelectorType.UuidPrefix, value: uuidPrefix };
+        // Accept alphanumeric and dashes (for both UUID and NID)
+        const prefix = this.consumeWhile(c => /[0-9a-zA-Z-]/.test(c));
+        selector = { type: SelectorType.UuidPrefix, value: prefix };
       } else {
         const id = this.parseIdentifier();
         selector = { type: SelectorType.Id, value: id };
@@ -161,12 +162,12 @@ export class SelectorParser {
         selector = combineSelectors(selector!, { type: SelectorType.Class, value: className });
       } else if (this.peek() === '#') {
         this.consume();
-        // Check for UUID prefix selector (##)
+        // Check for UUID/NID prefix selector (##)
         if (this.peek() === '#') {
           this.consume();
-          // Parse UUID prefix - can contain hex digits and dashes
-          const uuidPrefix = this.consumeWhile(c => /[0-9a-fA-F-]/.test(c));
-          selector = combineSelectors(selector!, { type: SelectorType.UuidPrefix, value: uuidPrefix });
+          // Parse UUID/NID prefix - can contain alphanumeric and dashes
+          const prefix = this.consumeWhile(c => /[0-9a-zA-Z-]/.test(c));
+          selector = combineSelectors(selector!, { type: SelectorType.UuidPrefix, value: prefix });
         } else {
           const id = this.parseIdentifier();
           selector = combineSelectors(selector!, { type: SelectorType.Id, value: id });
@@ -416,19 +417,35 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
       return matchesPseudoClass(element, selector.pseudoClass || '', selector.pseudoArgs);
       
     case SelectorType.UuidPrefix:
-      // Match UUID attribute by prefix, ignoring dashes in both the selector and attribute value
+      // Match UUID or NID attribute by prefix, ignoring dashes and treating O/0 as interchangeable
       const uuidValue = element.attributes.get('uuid');
-      if (!uuidValue) return false;
+      const nidValue = element.attributes.get('nid');
       
       // Empty prefix shouldn't match anything
       if (!selector.value || selector.value.trim() === '') return false;
       
-      // Remove dashes from both values for comparison
-      const normalizedUuid = uuidValue.replace(/-/g, '').toLowerCase();
-      const normalizedPrefix = selector.value.replace(/-/g, '').toLowerCase();
+      // Normalize the prefix for comparison
+      const normalizedPrefix = selector.value.replace(/-/g, '').toLowerCase()
+        .replace(/o/g, '0'); // Treat O and 0 as interchangeable
       
-      // Check if the UUID starts with the prefix
-      return normalizedUuid.startsWith(normalizedPrefix);
+      // Check UUID if present
+      if (uuidValue) {
+        const normalizedUuid = uuidValue.replace(/-/g, '').toLowerCase();
+        if (normalizedUuid.startsWith(normalizedPrefix)) {
+          return true;
+        }
+      }
+      
+      // Check NID if present
+      if (nidValue) {
+        const normalizedNid = nidValue.replace(/-/g, '').toLowerCase()
+          .replace(/o/g, '0'); // Remove dashes and treat O and 0 as interchangeable
+        if (normalizedNid.startsWith(normalizedPrefix)) {
+          return true;
+        }
+      }
+      
+      return false;
       
     default:
       return false;

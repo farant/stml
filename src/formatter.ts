@@ -1,7 +1,7 @@
 import { NodeType } from './types';
 import type { AnyStmlNode, ElementNode, TextNode } from './types';
 import { escapeStml } from './utils';
-import { generateUUID } from './uuid';
+import { generateUUID, generateNanoId, formatNanoId } from './uuid';
 
 export interface FormatOptions {
   mode: 'stml' | 'xml';
@@ -203,6 +203,15 @@ export class StmlFormatter {
           // Uppercase existing UUID values
           entries.push(['uuid', value.toUpperCase()]);
         }
+      } else if (key === 'nid') {
+        if (value === 'true') {
+          // Generate a new Nano ID for boolean nid attribute (with dash formatting)
+          entries.push(['nid', generateNanoId()]);
+        } else {
+          // Uppercase existing nid values, replace O with 0, and normalize formatting
+          const uppercased = value.toUpperCase().replace(/O/g, '0');
+          entries.push(['nid', formatNanoId(uppercased)]);
+        }
       } else {
         entries.push([key, value]);
       }
@@ -216,9 +225,9 @@ export class StmlFormatter {
     // Format each attribute
     const formatted = entries.map(([key, value]) => {
       if (this.options.mode === 'stml' && value === 'true' && !key.includes(':')) {
-        // Boolean attribute in STML (but not uuid, which should always have a value)
-        if (key === 'uuid') {
-          // UUID should never be formatted as boolean even if something went wrong
+        // Boolean attribute in STML (but not uuid or nid, which should always have a value)
+        if (key === 'uuid' || key === 'nid') {
+          // UUID and NID should never be formatted as boolean even if something went wrong
           return `${key}="${escapeStml(value)}"`;
         }
         return key;

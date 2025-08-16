@@ -28,3 +28,55 @@ export function generateUUID(): string {
   
   return uuid;
 }
+
+/**
+ * Generate a Nano ID with 21 characters formatted as XXX-XXX-XXX (7-7-7)
+ * Uses only 0-9 and A-Z (no lowercase)
+ * Excludes 'O' to avoid confusion with '0'
+ * Total alphabet size: 35 characters (10 digits + 25 letters)
+ * @param formatted - If true (default), returns with dashes. If false, returns raw 21 chars.
+ */
+export function generateNanoId(formatted: boolean = true): string {
+  // Alphabet: 0-9 and A-Z excluding O
+  // This gives us 35 characters total for good entropy
+  const alphabet = '0123456789ABCDEFGHIJKLMNPQRSTUVWXYZ';
+  let nid = '';
+  
+  // Generate 21 random characters
+  for (let i = 0; i < 21; i++) {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      // Use crypto for better randomness if available
+      const array = new Uint8Array(1);
+      crypto.getRandomValues(array);
+      nid += alphabet[array[0]! % alphabet.length];
+    } else {
+      // Fallback to Math.random
+      nid += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+  }
+  
+  // Format with dashes if requested (7-7-7 pattern)
+  if (formatted && nid.length === 21) {
+    return `${nid.slice(0, 7)}-${nid.slice(7, 14)}-${nid.slice(14, 21)}`;
+  }
+  
+  return nid;
+}
+
+/**
+ * Format or normalize a NanoID to have dashes in 7-7-7 pattern
+ * @param nid - The NanoID to format (with or without existing dashes)
+ * @returns The formatted NanoID with dashes, or original if not 21 chars total
+ */
+export function formatNanoId(nid: string): string {
+  // Remove any existing dashes first
+  const clean = nid.replace(/-/g, '');
+  
+  // If it's exactly 21 characters, format it
+  if (clean.length === 21) {
+    return `${clean.slice(0, 7)}-${clean.slice(7, 14)}-${clean.slice(14, 21)}`;
+  }
+  
+  // Otherwise return as-is (might be a custom format or invalid length)
+  return nid;
+}
