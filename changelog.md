@@ -22,6 +22,9 @@ A chronological log of changes made during development sessions. Each entry repr
 - Resolved sandwich operators capturing wrong siblings in temporary contexts
 
 **Tests:** All 30 capture operator tests passing ✅
+- Added 7 edge case documentation tests for complex operator interactions
+- Cleaned up debug files and fixed TypeScript errors
+- Total: 281 tests passing
 
 ---
 

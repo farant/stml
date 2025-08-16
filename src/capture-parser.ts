@@ -140,7 +140,7 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
           
           // Process with isTemp=true to prevent sandwich/backward from processing
           const processedDoc = processNodeWithCaptures(tempDoc, true);
-          processedSiblings = processedDoc.children;
+          processedSiblings = 'children' in processedDoc ? processedDoc.children : [];
           
           // Restore parent references
           for (const sib of processedSiblings) {
