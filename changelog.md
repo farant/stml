@@ -21,7 +21,7 @@ A chronological log of changes made during development sessions. Each entry repr
 - Fixed multiple issues with nested capture processing order
 - Resolved sandwich operators capturing wrong siblings in temporary contexts
 
-**Tests:** 29 of 30 capture operator tests passing (nested capture test still needs work)
+**Tests:** All 30 capture operator tests passing ✅
 
 ---
 

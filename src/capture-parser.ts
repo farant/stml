@@ -66,45 +66,137 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
     if (child.type === NodeType.Element) {
       const element = child as ElementNode;
       
+      // If in temp context and this is sandwich/backward, don't process it
+      if (isTemp && ((element as any).__sandwichCapture || (element as any).__backwardCapture)) {
+        processedChildren.push(element);
+        i++;
+        continue;
+      }
+      
       // Check for forward capture
       if ((element as any).__forwardCapture) {
         const captureCount = (element as any).__forwardCapture as number;
         
-        // Capture next siblings directly
-        const captured = captureNextSiblings(node.children, i + 1, captureCount);
+        // Calculate how many raw siblings we need to process
+        // We need to account for nested captures that will consume siblings
+        let rawSiblingsNeeded = 0;
+        let effectiveCount = 0;
+        let idx = i + 1;
+        
+        while (idx < node.children.length && effectiveCount < captureCount) {
+          const sib = node.children[idx]!;
+          
+          if (sib.type === NodeType.Comment) {
+            rawSiblingsNeeded++;
+            idx++;
+            continue;
+          }
+          
+          // This is a non-comment sibling
+          rawSiblingsNeeded++;
+          effectiveCount++;
+          
+          // Check if this sibling will consume additional siblings
+          if (sib.type === NodeType.Element && (sib as any).__forwardCapture) {
+            const consumeCount = (sib as any).__forwardCapture as number;
+            // Count how many siblings this will consume
+            let consumed = 0;
+            let scanIdx = idx + 1;
+            while (scanIdx < node.children.length && consumed < consumeCount) {
+              if (node.children[scanIdx]!.type !== NodeType.Comment) {
+                consumed++;
+                rawSiblingsNeeded++;
+              }
+              scanIdx++;
+            }
+            idx = scanIdx;
+          } else {
+            idx++;
+          }
+        }
+        
+        // Collect the siblings we need to process
+        const toProcess: AnyStmlNode[] = [];
+        for (let j = i + 1; j <= i + rawSiblingsNeeded && j < node.children.length; j++) {
+          toProcess.push(node.children[j]!);
+        }
+        
+        // Collect remaining siblings
+        const remaining: AnyStmlNode[] = [];
+        for (let j = i + rawSiblingsNeeded + 1; j < node.children.length; j++) {
+          remaining.push(node.children[j]!);
+        }
+        
+        // Process the siblings that will be involved
+        let processedSiblings = toProcess;
+        if (toProcess.length > 0) {
+          const tempDoc: any = {
+            type: NodeType.Document,
+            children: toProcess
+          };
+          for (const sib of toProcess) {
+            sib.parent = tempDoc;
+          }
+          
+          // Process with isTemp=true to prevent sandwich/backward from processing
+          const processedDoc = processNodeWithCaptures(tempDoc, true);
+          processedSiblings = processedDoc.children;
+          
+          // Restore parent references
+          for (const sib of processedSiblings) {
+            sib.parent = node;
+          }
+        }
+        
+        // Now capture the appropriate number of processed siblings
+        const toCapture: AnyStmlNode[] = [];
+        let capturedCount = 0;
+        for (const sib of processedSiblings) {
+          if (capturedCount >= captureCount) break;
+          if (sib.type !== NodeType.Comment) {
+            toCapture.push(sib);
+            capturedCount++;
+          }
+        }
         
         // Create processed element with captured children
         const processedElement: ElementNode = {
           type: element.type,
           tagName: element.tagName,
           attributes: element.attributes,
-          children: [...element.children],
+          children: [...element.children, ...toCapture],
           parent: element.parent,
           isFragment: element.isFragment,
           fragmentId: element.fragmentId,
           isRawContent: element.isRawContent
         };
         
-        // Add captured nodes and set parent refs
-        for (const capturedNode of captured.nodes) {
-          // Process the captured node recursively
-          const processed = processNodeWithCaptures(capturedNode, isTemp);
-          processed.parent = processedElement;
-          processedElement.children.push(processed);
+        // Update parent refs for captured nodes
+        for (const child of toCapture) {
+          child.parent = processedElement;
         }
+        
+        // Get uncaptured processed siblings
+        const uncaptured = processedSiblings.filter(s => !toCapture.includes(s));
         
         // Process element's original children
         processedElement.children = processedElement.children.map(child => processNodeWithCaptures(child, isTemp));
         
         processedChildren.push(processedElement);
         
-        // Skip the captured nodes
-        i = captured.nextIndex;
+        // Add uncaptured processed siblings
+        for (const sib of uncaptured) {
+          processedChildren.push(sib);
+        }
+        // Don't process remaining siblings here - let the main loop handle them
+        
+        // Skip only the siblings we've consumed (processed)
+        i = i + rawSiblingsNeeded + 1;
         continue;
       }
       
-      // Check for backward capture (skip if in temp context)
-      if (!isTemp && (element as any).__backwardCapture) {
+      // Check for backward capture
+      if ((element as any).__backwardCapture) {
         const captureCount = (element as any).__backwardCapture as number;
         const captured = capturePreviousSiblings(processedChildren, captureCount);
         
@@ -128,8 +220,8 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
         continue;
       }
       
-      // Check for sandwich capture (skip if in temp context)
-      if (!isTemp && (element as any).__sandwichCapture) {
+      // Check for sandwich capture
+      if ((element as any).__sandwichCapture) {
         // Capture previous sibling if exists
         const prevNodes: AnyStmlNode[] = [];
         if (processedChildren.length > 0) {
