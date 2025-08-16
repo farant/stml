@@ -4,24 +4,28 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
-## 2025-08-16 - Raw Tag Forward Capture (Line Capture)
+## 2025-08-16 - Raw Tag Forward Capture (Line Capture) with Smart Dedenting
 
-**User Request:** Implement forward capture for raw/literal tags where `<tag! (>` captures the rest of the current line as literal text, `<tag! ((>` captures current line + next line, etc.
+**User Request:** Implement forward capture for raw/literal tags where `<tag! (>` captures lines as literal text. Added smart behavior where if the tag is followed only by whitespace/newline, it skips that line and captures the next N lines with automatic dedenting.
 
 **Changes Made:**
 - Modified tokenizer to allow raw tags with forward capture operators
 - Implemented line-based capture logic for raw tags with forward capture
-  - `<tag! (>` captures rest of current line
-  - `<tag! ((>` captures rest of current line + 1 more line  
-  - `<tag! (((>` captures rest of current line + 2 more lines, etc.
+  - `<tag! (>content` captures rest of current line if content present
+  - `<tag! (>` followed by whitespace/newline skips to next line
+  - `<tag! ((>` captures 2 lines, `<tag! (((>` captures 3 lines, etc.
+- Smart dedenting when first line is empty:
+  - Automatically removes common leading whitespace
+  - Preserves relative indentation between lines
+  - Empty lines remain empty
 - Raw captured content is stored as literal text (no parsing)
 - Parser handles raw tags with captured content (no closing tag needed)
 - Added `isRawContent` getter to Stml class for checking raw elements
 - Fixed Windows line ending support in line capture
-- Created comprehensive test suite in tests/raw-capture.test.ts (14 tests)
+- Created comprehensive test suite in tests/raw-capture.test.ts (20 tests)
 - Updated existing capture operator tests to reflect new feature
 
-**Tests:** All 298 tests passing ✅
+**Tests:** All 304 tests passing ✅
 
 ---
 

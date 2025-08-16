@@ -51,14 +51,25 @@ line four`;
     expect(script?.text()).toBe('line one\nline two');
   });
 
-  test('handles empty first line', () => {
+  test('skips empty first line and captures next line', () => {
     const stml = `<code! (>
 const x = 5;`;
     
     const doc = S(stml);
     const code = doc.find('code').first();
     
-    expect(code?.text()).toBe('');
+    // Should skip the empty line and capture "const x = 5;"
+    expect(code?.text()).toBe('const x = 5;');
+  });
+
+  test('captures whitespace on same line if present', () => {
+    const stml = `<code! (>   \nconst x = 5;`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    // Whitespace-only is treated as empty, so it skips to next line
+    expect(code?.text()).toBe('const x = 5;');
   });
 
   test('handles inline content on same line', () => {
@@ -170,5 +181,69 @@ line 3`;
     
     // Should capture all 3 lines even though we asked for 10
     expect(code?.text()).toBe('line 1\nline 2\nline 3');
+  });
+
+  test('dedents captured lines when first line is empty', () => {
+    const stml = `<code! (((>
+      function test() {
+        return true;
+      }`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    // Should dedent the captured lines
+    expect(code?.text()).toBe('function test() {\n  return true;\n}');
+  });
+
+  test('preserves relative indentation when dedenting', () => {
+    const stml = `<code! ((((>
+        if (condition) {
+          doSomething();
+            nestedMore();
+        }`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    // Should remove common indentation but preserve relative indents
+    expect(code?.text()).toBe('if (condition) {\n  doSomething();\n    nestedMore();\n}');
+  });
+
+  test('handles mixed empty and indented lines', () => {
+    const stml = `<code! ((((>
+      line 1
+
+      line 3
+        indented`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    // Empty line should remain empty, indentation should be preserved
+    expect(code?.text()).toBe('line 1\n\nline 3\n  indented');
+  });
+
+  test('no dedent when content on same line', () => {
+    const stml = `<code! ((>    function test() {
+        return true;
+      }`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    // Should NOT dedent since there's content on the first line
+    expect(code?.text()).toBe('    function test() {\n        return true;');
+  });
+
+  test('empty first line with immediate newline', () => {
+    const stml = `<code! ((>
+line 1
+line 2`;
+    
+    const doc = S(stml);
+    const code = doc.find('code').first();
+    
+    expect(code?.text()).toBe('line 1\nline 2');
   });
 });

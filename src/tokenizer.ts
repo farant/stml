@@ -425,32 +425,90 @@ export class Tokenizer {
         const capturedLines: string[] = [];
         
         // Start from current position (right after >)
-        // Capture the rest of the current line first
+        // Check what's on the rest of the current line
         let lineStart = this.position;
         while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
           this.consume();
         }
         
-        // Add the first line (even if empty)
-        capturedLines.push(this.input.substring(lineStart, this.position));
+        const firstLineContent = this.input.substring(lineStart, this.position);
+        const firstLineIsEmpty = firstLineContent.trim() === '';
         
-        // Capture additional lines if needed
-        for (let i = 1; i < captureCount && this.position < this.input.length; i++) {
-          // Skip the line ending
+        if (!firstLineIsEmpty) {
+          // If there's content on the same line, capture it
+          capturedLines.push(firstLineContent);
+          
+          // Capture additional lines if needed
+          for (let i = 1; i < captureCount && this.position < this.input.length; i++) {
+            // Skip the line ending
+            if (this.peek() === '\r' && this.peek(1) === '\n') {
+              this.consume(2); // Windows line ending
+            } else if (this.peek() === '\n' || this.peek() === '\r') {
+              this.consume(); // Unix or old Mac line ending
+            } else {
+              break; // No more lines
+            }
+            
+            // Capture the next line
+            lineStart = this.position;
+            while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
+              this.consume();
+            }
+            capturedLines.push(this.input.substring(lineStart, this.position));
+          }
+        } else {
+          // First line is empty/whitespace only, skip it and capture the next N lines
+          // Skip the line ending after the empty line
           if (this.peek() === '\r' && this.peek(1) === '\n') {
             this.consume(2); // Windows line ending
           } else if (this.peek() === '\n' || this.peek() === '\r') {
             this.consume(); // Unix or old Mac line ending
-          } else {
-            break; // No more lines
           }
           
-          // Capture the next line
-          lineStart = this.position;
-          while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
-            this.consume();
+          // Capture the requested number of lines
+          for (let i = 0; i < captureCount && this.position < this.input.length; i++) {
+            if (i > 0) {
+              // Skip line ending between lines
+              if (this.peek() === '\r' && this.peek(1) === '\n') {
+                this.consume(2);
+              } else if (this.peek() === '\n' || this.peek() === '\r') {
+                this.consume();
+              } else {
+                break;
+              }
+            }
+            
+            // Capture the line
+            lineStart = this.position;
+            while (this.position < this.input.length && this.peek() !== '\n' && this.peek() !== '\r') {
+              this.consume();
+            }
+            capturedLines.push(this.input.substring(lineStart, this.position));
           }
-          capturedLines.push(this.input.substring(lineStart, this.position));
+          
+          // Apply dedenting logic if we skipped the first line
+          if (capturedLines.length > 0) {
+            // Find minimum indentation (excluding empty lines)
+            let minIndent = Infinity;
+            for (const line of capturedLines) {
+              if (line.trim()) { // Skip empty lines
+                const match = line.match(/^(\s*)/);
+                if (match && match[1]) {
+                  minIndent = Math.min(minIndent, match[1].length);
+                }
+              }
+            }
+            
+            // Remove the common indentation from all lines
+            if (minIndent > 0 && minIndent < Infinity) {
+              for (let i = 0; i < capturedLines.length; i++) {
+                const line = capturedLines[i];
+                if (line !== undefined) {
+                  capturedLines[i] = line.substring(minIndent);
+                }
+              }
+            }
+          }
         }
         
         return {

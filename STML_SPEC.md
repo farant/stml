@@ -47,14 +47,30 @@ const y = 10;         // This is not captured
 <code! ((>function test() {  // Captures current line
   return true;               // Plus one more line
 }                           // This is not captured
-
-<code! (((>line 1  // Captures current line
-line 2            // Plus next line
-line 3            // Plus one more (3 lines total)
-line 4            // Not captured
 ```
 
-This is useful for embedding code snippets or literal content without closing tags.
+##### Smart Line Capture with Dedenting
+
+When the raw capture tag is followed only by whitespace or a newline, it skips that line and captures the next N lines with automatic dedenting:
+
+```stml
+<code! (((>
+  function test() {
+    return true;
+  }
+// Captures 3 lines and dedents them:
+// "function test() {"
+// "  return true;"
+// "}"
+
+<code! ((>
+    if (condition) {
+      doSomething();
+    }
+// Captures 2 lines with dedenting, preserving relative indentation
+```
+
+This is useful for embedding code snippets in templates where the code is indented for readability but should be captured without the template's indentation.
 
 ### 3. Smart Whitespace Trimming
 
