@@ -1,0 +1,33 @@
+<document>
+  <!-- Include header fragment from another file -->
+  <header>
+    <<./header.stml #header>>
+  </header>
+  
+  <main>
+    <h2>File-based Transclusion Demo</h2>
+    
+    <!-- Include sidebar element from header.stml -->
+    <div labels="layout">
+      <<./header.stml .sidebar>>
+      
+      <article>
+        <h3>Content</h3>
+        <p>This demonstrates file-based transclusion where:</p>
+        <ul>
+          <li>File selectors have a slash and no spaces</li>
+          <li>The .stml extension is part of the file path</li>
+          <li>You can combine file paths with CSS selectors</li>
+        </ul>
+        
+        <!-- Include button group from nested component -->
+        <<./components/button.stml #button-group>>
+      </article>
+    </div>
+  </main>
+  
+  <!-- Include footer -->
+  <footer>
+    <<./header.stml #footer>>
+  </footer>
+</document>

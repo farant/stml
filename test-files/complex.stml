@@ -1,0 +1,46 @@
+<document>
+  <#metadata>
+    <title>Complex STML Example</title>
+    <author>STML Parser</author>
+    <date>2025-08-16</date>
+  </#>
+  
+  <!-- Include header from another file -->
+  <header>
+    <<./header.stml #header>>
+  </header>
+  
+  <main>
+    <article id="content">
+      <h2>Main Content</h2>
+      
+      <!-- Include local fragment -->
+      <<#metadata>>
+      
+      <section labels="features">
+        <h3>Features</h3>
+        <ul>
+          <li>File-based transclusion</li>
+          <li>Fragment support</li>
+          <li>CSS selectors</li>
+        </ul>
+      </section>
+      
+      <!-- Include button components -->
+      <div labels="actions">
+        <<./components/button.stml .primary>>
+        <<./components/button.stml .secondary>>
+      </div>
+    </article>
+    
+    <!-- Include sidebar -->
+    <aside>
+      <<./header.stml .sidebar>>
+    </aside>
+  </main>
+  
+  <!-- Include footer -->
+  <footer>
+    <<./header.stml #footer>>
+  </footer>
+</document>

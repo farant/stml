@@ -580,6 +580,55 @@ export class Stml {
   }
 
   /**
+   * Format as pretty-printed STML
+   */
+  format(options?: Partial<import('./formatter').FormatOptions>): string {
+    const { formatStml } = require('./formatter');
+    return this.nodes.map(node => formatStml(node, options)).join('\n');
+  }
+
+  /**
+   * Format as pretty-printed XML
+   */
+  formatXml(options?: Partial<import('./formatter').FormatOptions>): string {
+    const { formatXml } = require('./formatter');
+    return this.nodes.map(node => formatXml(node, options)).join('\n');
+  }
+
+  /**
+   * Pretty print with default settings
+   */
+  prettyPrint(mode: 'stml' | 'xml' = 'stml'): string {
+    const { prettyPrint } = require('./formatter');
+    return this.nodes.map(node => prettyPrint(node, mode)).join('\n');
+  }
+
+  /**
+   * Expand all transclusions in the document
+   */
+  expandTransclusions(options?: import('./transclusion').TransclusionOptions): Stml {
+    const { expandTransclusions } = require('./transclusion');
+    const expanded = this.nodes.map(node => expandTransclusions(node, options));
+    return new Stml(expanded);
+  }
+
+  /**
+   * Check if document contains transclusions
+   */
+  hasTransclusions(): boolean {
+    const { hasTransclusions } = require('./transclusion');
+    return this.nodes.some(node => hasTransclusions(node));
+  }
+
+  /**
+   * Get expanded STML string with transclusions resolved
+   */
+  toExpandedString(options?: import('./transclusion').TransclusionOptions): string {
+    const expanded = this.expandTransclusions(options);
+    return expanded.toString();
+  }
+
+  /**
    * Get the root element
    */
   root(): Stml {

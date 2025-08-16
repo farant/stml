@@ -1,0 +1,23 @@
+<#header>
+  <h1>Welcome to STML</h1>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+    <a href="/docs">Documentation</a>
+  </nav>
+</#>
+
+<#footer>
+  <hr/>
+  <p>© 2025 STML Parser</p>
+  <p>Advanced Transclusion System</p>
+</#>
+
+<aside labels="sidebar">
+  <h3>Quick Links</h3>
+  <ul>
+    <li>Getting Started</li>
+    <li>Examples</li>
+    <li>API Reference</li>
+  </ul>
+</aside>

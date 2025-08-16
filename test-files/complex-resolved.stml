@@ -1,0 +1,61 @@
+<document>
+  <#metadata>
+    <title>Complex STML Example</title>
+    <author>STML Parser</author>
+    <date>2025-08-16</date>
+  </#>
+  <!-- Include header from another file -->
+  <header>
+    <#>
+      <h1>Welcome to STML</h1>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/about">About</a>
+        <a href="/docs">Documentation</a>
+      </nav>
+    </#>
+  </header>
+  <main>
+    <article id="content">
+      <h2>Main Content</h2>
+      <!-- Include local fragment -->
+      <#>
+        <title>Complex STML Example</title>
+        <author>STML Parser</author>
+        <date>2025-08-16</date>
+      </#>
+      <section labels="features">
+        <h3>Features</h3>
+        <ul>
+          <li>File-based transclusion</li>
+          <li>Fragment support</li>
+          <li>CSS selectors</li>
+        </ul>
+      </section>
+      <!-- Include button components -->
+      <div labels="actions">
+        <button labels="primary" type="button">Click Me</button>
+        <button labels="secondary" type="button">Cancel</button>
+      </div>
+    </article>
+    <!-- Include sidebar -->
+    <aside>
+      <aside labels="sidebar">
+        <h3>Quick Links</h3>
+        <ul>
+          <li>Getting Started</li>
+          <li>Examples</li>
+          <li>API Reference</li>
+        </ul>
+      </aside>
+    </aside>
+  </main>
+  <!-- Include footer -->
+  <footer>
+    <#>
+      <hr />
+      <p>© 2025 STML Parser</p>
+      <p>Advanced Transclusion System</p>
+    </#>
+  </footer>
+</document>

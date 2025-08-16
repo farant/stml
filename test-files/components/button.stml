@@ -1,0 +1,14 @@
+<button labels="primary" type="button">
+  Click Me
+</button>
+
+<button labels="secondary" type="button">
+  Cancel
+</button>
+
+<#button-group>
+  <div labels="button-container">
+    <<.primary>>
+    <<.secondary>>
+  </div>
+</#>

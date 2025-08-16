@@ -4,6 +4,142 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - Capture Operators Implementation
+
+**User Request:** Add new capture operator syntax for capturing sibling nodes as children. Forward capture `<tag (>`, backward capture `<) tag >`, and sandwich capture `<= tag =>`. Bang tags with capture operators are not supported. Later clarified that nested captures should follow capture-then-process rule where inner captures process before outer captures.
+
+**Changes Made:**
+- Added new token types: ForwardCaptureTag, BackwardCaptureTag, SandwichTag
+- Updated tokenizer to recognize capture syntax with parenthesis counting
+- Created capture-parser.ts for post-processing capture operators
+- Implemented left-to-right processing with capture-then-process rule
+- Comments are transparent (not counted as siblings)
+- Added parsing methods for each capture operator type
+- Prevented bang tags (!) from being used with capture operators
+- Only processes documents that contain capture operators (no overhead for normal docs)
+- Created comprehensive tests and demo for capture operators
+- Fixed multiple issues with nested capture processing order
+- Resolved sandwich operators capturing wrong siblings in temporary contexts
+
+**Tests:** 29 of 30 capture operator tests passing (nested capture test still needs work)
+
+---
+
+## 2025-08-16 - Fixed Fragment Transclusion Wrapping
+
+**User Request:** Fragment transclusions from files should include innerHTML only, not be wrapped in `<#>` tags.
+
+**Changes Made:**
+- Modified `expandNode()` in transclusion.ts to unwrap fragment placeholders
+- Added `__isTransclusionFragment` flag to identify temporary fragment wrappers
+- Fragment transclusions now correctly include only children content
+- Both local and file-based fragment transclusions work correctly
+
+**Tests:** All 244 tests passing
+
+---
+
+## 2025-08-16 - CLI Tool for STML
+
+**User Request:** Create a CLI tool called `stml` that can convert STML files to XML and resolve transclusions into a combined output file.
+
+**Changes Made:**
+- Created `cli/stml.ts` with comprehensive CLI functionality using Commander.js
+- Implemented commands:
+  - `convert`/`to-xml`: Convert STML to XML format
+  - `resolve`/`expand`: Resolve all transclusions into single file
+  - `format`/`fmt`: Format/pretty-print STML files
+  - `parse`: Display structure and statistics
+  - `validate`: Check STML syntax validity
+- Added formatting options (indentation, attribute sorting)
+- Support for file output or stdout
+- Added `bin/stml` wrapper script for easy execution
+- Created `cli/README.md` with complete documentation
+- Added CLI to package.json bin field
+- Proper error handling with exit codes
+
+**Tests:** CLI tested with various test files, all commands working
+
+---
+
+## 2025-08-16 - File-based Transclusion Support
+
+**User Request:** Add ability to work with files - track currentFile and cwd during parsing, support filename selectors in transclusion tags like `<< ./example.stml #header >>`. File selectors identified by having a slash and no spaces.
+
+**Changes Made:**
+- Created `src/file-parser.ts` with file parsing and context management:
+  - `parseStmlFile()` and `parseStmlFileSync()` for loading STML files with context
+  - `FileContext` interface tracking `currentFile` and `cwd`
+  - `isFileSelector()` checks for slash and no spaces per specification
+  - `parseFileTransclusionSelector()` splits file path from inner selector
+  - File paths resolved relative to current file's directory
+- Updated transclusion module to support file-based transclusion:
+  - Added `fileContext` to `TransclusionOptions`
+  - Modified `resolveTransclusion()` to detect and load external files
+  - Circular file reference detection
+  - Fixed double-escaping issue in `resolveNodeWithTransclusions()`
+- Created test files structure:
+  - `test-files/header.stml` with fragments and elements
+  - `test-files/components/button.stml` for nested paths
+  - `test-files/main.stml` demonstrating file transclusion usage
+- Added comprehensive test suite in `tests/file-transclusion.test.ts` (10 tests)
+- Created `file-transclusion-demo.ts` showing all features
+- Exported file parsing functions from main index
+
+**Tests:** All 244 tests passing
+
+---
+
+## 2025-08-15 - Transclusion Feature Implementation
+
+**User Request:** Add transclusion tag `<<selector>>` - includes fragment children for `<<#id>>` or full elements for other selectors like `<<.label>>`
+
+**Changes Made:**
+- Added `TransclusionNode` type to types.ts with `selector` property
+- Updated tokenizer to recognize `<<selector>>` syntax with new `Transclusion` token type
+- Added `parseTransclusion()` method to tokenizer that captures content between `<<` and `>>`
+- Updated parser to handle `TokenType.Transclusion` and create TransclusionNode
+- Created `src/transclusion.ts` with transclusion resolution logic:
+  - `resolveTransclusion()` - resolves a single transclusion node
+  - `expandTransclusions()` - expands all transclusions in a document
+  - `hasTransclusions()` - checks if document contains transclusions
+  - Fragment selectors (`#id`) return innerHTML only
+  - Other CSS selectors return full outerHTML of matches
+  - Circular reference detection and max depth limits
+- Updated utils and formatter to serialize transclusion nodes
+- Added methods to Stml class: `expandTransclusions()`, `hasTransclusions()`, `toExpandedString()`
+- Created comprehensive test suite in `tests/transclusion.test.ts` (21 tests)
+- Created `transclusion-demo.ts` demonstrating the feature
+- Exports transclusion functions from main index
+
+**Tests:** All 234 tests passing
+
+---
+
+## 2025-08-15 - Formatting and Pretty-Printing
+
+**User Request:** Add formatting for XML and STML
+
+**Changes Made:**
+- Created `src/formatter.ts` with comprehensive formatting system
+- Added `StmlFormatter` class with configurable options:
+  - Customizable indentation (spaces, tabs, or custom string)
+  - Attribute sorting and splitting across lines
+  - Boolean attribute handling (STML vs XML)
+  - Raw content preservation (STML !) vs CDATA conversion (XML)
+  - Fragment formatting (<#> in STML, <stml:fragment> in XML)
+  - Whitespace preservation options
+  - Maximum line length handling
+- Added convenience functions: `formatStml()`, `formatXml()`, `prettyPrint()`
+- Added methods to Stml class: `format()`, `formatXml()`, `prettyPrint()`
+- Created comprehensive test suite in `tests/formatter.test.ts` (32 tests)
+- Created `format-demo.ts` to demonstrate formatting capabilities
+- Exports formatting functions and types from main index
+
+**Tests:** All 213 tests passing
+
+---
+
 ## 2025-08-15 - Comprehensive Error Handling Tests
 
 **User Request:** Add tests for error handling, malformed tags, etc.

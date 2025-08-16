@@ -1,0 +1,12 @@
+#!/bin/bash
+set -e
+
+# STML CLI wrapper script
+# This script runs the STML CLI tool
+
+# Get the directory of this script
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
+
+# Run the CLI with Bun
+exec bun "$PROJECT_ROOT/cli/stml.ts" "$@"

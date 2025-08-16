@@ -8,6 +8,10 @@ export enum TokenType {
   Comment = 'Comment',
   ProcessingInstruction = 'ProcessingInstruction',
   DocType = 'DocType',
+  Transclusion = 'Transclusion',  // <<selector>> tag
+  ForwardCaptureTag = 'ForwardCaptureTag',  // <tag (> syntax
+  BackwardCaptureTag = 'BackwardCaptureTag',  // <) tag > syntax
+  SandwichTag = 'SandwichTag',  // <= tag => syntax
   EOF = 'EOF'
 }
 
@@ -18,6 +22,7 @@ export interface Token {
   line: number;
   column: number;
   attributes?: Map<string, string>;
+  captureCount?: number;  // Number of parens for forward/backward capture
 }
 
 export class Tokenizer {
@@ -199,12 +204,85 @@ export class Tokenizer {
     };
   }
 
+  private parseTransclusion(): Token {
+    const start = this.position;
+    const startLine = this.line;
+    const startColumn = this.column;
+    
+    this.consume(2); // Consume <<
+    
+    let selector = '';
+    while (this.position < this.input.length) {
+      if (this.peek() === '>' && this.peek(1) === '>') {
+        this.consume(2); // Consume >>
+        break;
+      }
+      selector += this.consume();
+    }
+    
+    return {
+      type: TokenType.Transclusion,
+      value: selector.trim(),
+      position: start,
+      line: startLine,
+      column: startColumn
+    };
+  }
+
   private parseTag(): Token {
     const start = this.position;
     const startLine = this.line;
     const startColumn = this.column;
     
-    this.consume();
+    this.consume(); // Consume '<'
+    
+    // Check for sandwich capture <= tag =>
+    if (this.peek() === '=') {
+      this.consume(); // Consume '='
+      this.skipWhitespace();
+      const name = this.parseName();
+      this.skipWhitespace();
+      
+      if (this.peek() !== '=' || this.peek(1) !== '>') {
+        throw new Error(`Expected '=>' for sandwich tag at line ${this.line}, column ${this.column}`);
+      }
+      this.consume(2); // Consume '=>'
+      
+      return {
+        type: TokenType.SandwichTag,
+        value: name,
+        position: start,
+        line: startLine,
+        column: startColumn
+      };
+    }
+    
+    // Check for backward capture <) tag >
+    if (this.peek() === ')') {
+      let captureCount = 0;
+      while (this.peek() === ')') {
+        captureCount++;
+        this.consume();
+      }
+      
+      this.skipWhitespace();
+      const name = this.parseName();
+      this.skipWhitespace();
+      
+      if (this.peek() !== '>') {
+        throw new Error(`Expected '>' for backward capture tag at line ${this.line}, column ${this.column}`);
+      }
+      this.consume();
+      
+      return {
+        type: TokenType.BackwardCaptureTag,
+        value: name,
+        captureCount,
+        position: start,
+        line: startLine,
+        column: startColumn
+      };
+    }
     
     if (this.peek() === '/') {
       this.consume();
@@ -300,25 +378,55 @@ export class Tokenizer {
     }
     
     this.skipWhitespace();
-    const attributes = this.parseAttributes();
-    this.skipWhitespace();
     
-    if (this.peek() === '/' && this.peek(1) === '>') {
-      this.consume(2);
-      return {
-        type: TokenType.SelfClosingTag,
-        value: name + (isRawContent ? '!' : ''),
-        position: start,
-        line: startLine,
-        column: startColumn,
-        attributes
-      };
+    // Check for forward capture before parsing attributes
+    let captureCount = 0;
+    while (this.peek() === '(') {
+      captureCount++;
+      this.consume();
+    }
+    
+    // Bang tags cannot be used with capture operators
+    if (isRawContent && captureCount > 0) {
+      throw new Error(`Raw content tags (!) cannot be used with capture operators at line ${this.line}, column ${this.column}`);
+    }
+    
+    // Only parse attributes if not a forward capture
+    let attributes = new Map<string, string>();
+    if (captureCount === 0) {
+      attributes = this.parseAttributes();
+      this.skipWhitespace();
+      
+      if (this.peek() === '/' && this.peek(1) === '>') {
+        this.consume(2);
+        return {
+          type: TokenType.SelfClosingTag,
+          value: name + (isRawContent ? '!' : ''),
+          position: start,
+          line: startLine,
+          column: startColumn,
+          attributes
+        };
+      }
     }
     
     if (this.peek() !== '>') {
       throw new Error(`Expected '>' at line ${this.line}, column ${this.column}`);
     }
     this.consume();
+    
+    if (captureCount > 0) {
+      // Forward capture tag - no attributes allowed
+      return {
+        type: TokenType.ForwardCaptureTag,
+        value: name + (isRawContent ? '!' : ''),
+        captureCount,
+        position: start,
+        line: startLine,
+        column: startColumn,
+        attributes: new Map()
+      };
+    }
     
     return {
       type: isRawContent ? TokenType.RawOpenTag : TokenType.OpenTag,
@@ -351,7 +459,7 @@ export class Tokenizer {
     const startLine = this.line;
     const startColumn = this.column;
     
-    // Look for the closing tag
+    // Look for the closing tag (without ! suffix)
     const closePattern = `</${tagName}>`;
     const closeIndex = this.input.indexOf(closePattern, this.position);
     
@@ -412,6 +520,11 @@ export class Tokenizer {
     }
     
     if (this.peek() === '<') {
+      // Check for transclusion <<selector>>
+      if (this.peek(1) === '<') {
+        return this.parseTransclusion();
+      }
+      
       if (this.peek(1) === '!' && this.peek(2) === '-' && this.peek(3) === '-') {
         return this.parseComment();
       }

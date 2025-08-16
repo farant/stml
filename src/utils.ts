@@ -124,6 +124,10 @@ function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'):
   switch (node.type) {
     case NodeType.Document:
       return node.children.map(child => serializeNode(child, indent, mode)).join('\n');
+    
+    case NodeType.Transclusion:
+      // Serialize as transclusion tag (not expanded)
+      return `${spaces}<<${node.selector}>>`;
       
     case NodeType.Element:
       const attrs = Array.from(node.attributes.entries())

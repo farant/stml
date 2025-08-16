@@ -6,6 +6,9 @@
   "main": "dist/index.js",
   "type": "module",
   "private": true,
+  "bin": {
+    "stml": "./cli/stml.ts"
+  },
   "scripts": {
     "test": "./bin/test",
     "test:watch": "./bin/test --watch",
@@ -16,7 +19,8 @@
     "clean": "./bin/clean",
     "clean:full": "./bin/clean --full",
     "ci": "./bin/ci",
-    "help": "./bin/help"
+    "help": "./bin/help",
+    "stml": "./bin/stml"
   },
   "keywords": [
     "xml",
@@ -33,5 +37,8 @@
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
   }
 }

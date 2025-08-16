@@ -8,6 +8,7 @@ import type {
   CommentNode,
   ProcessingInstructionNode,
   DocTypeNode,
+  TransclusionNode,
   AnyStmlNode
 } from './types';
 
@@ -291,6 +292,12 @@ export class StmlParser {
         return this.parseRawElement();
       case TokenType.SelfClosingTag:
         return this.parseSelfClosingElement();
+      case TokenType.ForwardCaptureTag:
+        return this.parseForwardCaptureElement();
+      case TokenType.BackwardCaptureTag:
+        return this.parseBackwardCaptureElement();
+      case TokenType.SandwichTag:
+        return this.parseSandwichElement();
       case TokenType.Text:
         return this.parseText();
       case TokenType.Comment:
@@ -299,6 +306,8 @@ export class StmlParser {
         return this.parseProcessingInstruction();
       case TokenType.DocType:
         return this.parseDocType();
+      case TokenType.Transclusion:
+        return this.parseTransclusion();
       case TokenType.EOF:
         return null;
       default:
@@ -306,6 +315,85 @@ export class StmlParser {
           `Unexpected token type: ${token.type} at line ${token.line}, column ${token.column}`
         );
     }
+  }
+
+  private parseTransclusion(): TransclusionNode {
+    const token = this.expect(TokenType.Transclusion);
+    return {
+      type: NodeType.Transclusion,
+      selector: token.value
+    };
+  }
+
+  private parseForwardCaptureElement(): ElementNode {
+    const token = this.expect(TokenType.ForwardCaptureTag);
+    
+    // Extract base name (remove ! suffix if present)
+    const tagName = token.value.endsWith('!') ? token.value.slice(0, -1) : token.value;
+    const isRawContent = token.value.endsWith('!');
+    
+    const element: ElementNode = {
+      type: NodeType.Element,
+      tagName,
+      attributes: token.attributes || new Map(),
+      children: [],
+      isRawContent
+    } as ElementNode;
+    
+    // Mark with capture count for post-processing
+    (element as any).__forwardCapture = token.captureCount;
+    
+    const [localName, prefix] = this.parseQName(tagName);
+    element.tagName = localName;
+    if (prefix) {
+      element.namespacePrefix = prefix;
+    }
+    
+    return element;
+  }
+
+  private parseBackwardCaptureElement(): ElementNode {
+    const token = this.expect(TokenType.BackwardCaptureTag);
+    
+    const element: ElementNode = {
+      type: NodeType.Element,
+      tagName: token.value,
+      attributes: token.attributes || new Map(),
+      children: []
+    };
+    
+    // Mark with capture count for post-processing
+    (element as any).__backwardCapture = token.captureCount;
+    
+    const [localName, prefix] = this.parseQName(token.value);
+    element.tagName = localName;
+    if (prefix) {
+      element.namespacePrefix = prefix;
+    }
+    
+    return element;
+  }
+
+  private parseSandwichElement(): ElementNode {
+    const token = this.expect(TokenType.SandwichTag);
+    
+    const element: ElementNode = {
+      type: NodeType.Element,
+      tagName: token.value,
+      attributes: token.attributes || new Map(),
+      children: []
+    };
+    
+    // Mark for post-processing
+    (element as any).__sandwichCapture = true;
+    
+    const [localName, prefix] = this.parseQName(token.value);
+    element.tagName = localName;
+    if (prefix) {
+      element.namespacePrefix = prefix;
+    }
+    
+    return element;
   }
 
   public parse(): DocumentNode {
@@ -328,6 +416,10 @@ export class StmlParser {
       }
     }
 
-    return document;
+    // Apply capture operator post-processing
+    const { processCaptureOperators } = require('./capture-parser');
+    const processedDocument = processCaptureOperators(document);
+
+    return processedDocument as DocumentNode;
   }
 }

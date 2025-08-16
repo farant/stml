@@ -4,7 +4,8 @@ export enum NodeType {
   Text = 'Text',
   Comment = 'Comment',
   ProcessingInstruction = 'ProcessingInstruction',
-  DocType = 'DocType'
+  DocType = 'DocType',
+  Transclusion = 'Transclusion'
 }
 
 export interface StmlNode {
@@ -52,10 +53,16 @@ export interface DocTypeNode extends StmlNode {
   declaration: string;
 }
 
+export interface TransclusionNode extends StmlNode {
+  type: NodeType.Transclusion;
+  selector: string;
+}
+
 export type AnyStmlNode = 
   | DocumentNode
   | ElementNode
   | TextNode
   | CommentNode
   | ProcessingInstructionNode
-  | DocTypeNode;
+  | DocTypeNode
+  | TransclusionNode;

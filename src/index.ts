@@ -5,6 +5,18 @@ export * from './types';
 export * from './utils';
 export * from './query';
 export { Stml, stml, S } from './stml';
+export { formatStml, formatXml, prettyPrint, StmlFormatter } from './formatter';
+export type { FormatOptions } from './formatter';
+export { resolveTransclusion, expandTransclusions, hasTransclusions } from './transclusion';
+export type { TransclusionOptions } from './transclusion';
+export { 
+  parseStmlFile, 
+  parseStmlFileSync, 
+  parseStmlWithContext,
+  parseFileTransclusionSelector,
+  isFileSelector 
+} from './file-parser';
+export type { ParseFileOptions, FileContext } from './file-parser';
 
 import { StmlParser } from './parser';
 
