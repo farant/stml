@@ -248,6 +248,38 @@ multiple lines
     });
   });
 
+  describe('Invalid Syntax', () => {
+    test('forward capture tags should not have closing tags', () => {
+      // This should throw an error because forward capture tags don't have closing tags
+      const stml = `<outer ((>
+  <inner (>This text gets captured by inner
+  <span>This span gets captured by outer</span>
+</outer>`;
+      
+      // The </outer> closing tag is invalid - capture operators don't have closing tags
+      expect(() => S(stml)).toThrow();
+    });
+
+    test('backward capture tags should not have closing tags', () => {
+      const stml = `<span>content</span>
+<) wrapper >
+</wrapper>`;
+      
+      // The </wrapper> closing tag is invalid - backward capture operators don't have closing tags
+      expect(() => S(stml)).toThrow();
+    });
+
+    test('sandwich capture tags should not have closing tags', () => {
+      const stml = `<a>before</a>
+<= middle =>
+<b>after</b>
+</middle>`;
+      
+      // The </middle> closing tag is invalid - sandwich capture operators don't have closing tags
+      expect(() => S(stml)).toThrow();
+    });
+  });
+
   describe('Mixed Operators', () => {
     test('forward and backward operators pointing at each other', () => {
       const stml = `<forward (> <) backward >`;
