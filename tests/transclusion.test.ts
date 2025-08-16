@@ -66,7 +66,7 @@ describe('Transclusion', () => {
       expect(main.html()).not.toContain('<#header>');
     });
 
-    test('should handle anonymous fragments', () => {
+    test('anonymous fragments should not be transcludable', () => {
       const stml = `
         <root>
           <#>
@@ -81,8 +81,8 @@ describe('Transclusion', () => {
       const expanded = doc.expandTransclusions();
       const output = expanded.find('output');
       
-      expect(output.html()).toContain('<item>One</item>');
-      expect(output.html()).toContain('<item>Two</item>');
+      // Anonymous fragments cannot be transcluded (no ID to reference)
+      expect(output.html()).toContain('<!--No matches found for selector: #-->');
     });
 
     test('should return comment if fragment not found', () => {
@@ -90,7 +90,7 @@ describe('Transclusion', () => {
       const doc = S(stml);
       
       const expanded = doc.expandTransclusions();
-      expect(expanded.html()).toContain('Fragment not found: #missing');
+      expect(expanded.html()).toContain('<!--No matches found for selector: #missing-->');
     });
   });
 

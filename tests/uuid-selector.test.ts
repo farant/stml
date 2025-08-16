@@ -106,8 +106,7 @@ describe('UUID Prefix Selector', () => {
     expect(doc.find('##999').length).toBe(0);
   });
 
-  test.skip('UUID selector works with transclusion', () => {
-    // TODO: Transclusion with UUID selectors needs debugging
+  test('UUID selector works with transclusion', () => {
     const stml = `
 <root>
   <template uuid="abc12345-0000-0000-0000-000000000000">
@@ -125,8 +124,7 @@ describe('UUID Prefix Selector', () => {
     expect(placeholder?.html()).toContain('Template Content');
   });
 
-  test.skip('UUID selector with fragments', () => {
-    // TODO: Fragments with uuid attributes need special handling
+  test('UUID selector with fragments', () => {
     const stml = `
 <root>
   <#section uuid="frag-uuid-1234-5678-9000">Fragment content</#>

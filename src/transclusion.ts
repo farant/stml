@@ -110,37 +110,27 @@ export function resolveTransclusion(
     return `<!-- Cannot find document root for transclusion -->`;
   }
   
-  // Special handling for fragment selectors (only plain #id, not complex selectors starting with #)
-  if (node.selector.startsWith('#') && !node.selector.includes(' ') && !node.selector.includes('[')) {
-    const fragmentId = node.selector.substring(1);
-    const fragments = findFragments(doc, fragmentId);
-    
-    if (fragments.length === 0) {
-      return `<!-- Fragment not found: ${node.selector} -->`;
-    }
-    
-    // For fragments, include only children (innerHTML)
-    return fragments
-      .map(fragment => {
-        // Recursively resolve any transclusions in the content
-        const resolvedChildren = fragment.children
-          .map(child => resolveNodeWithTransclusions(child, doc, { ...options, visited: newVisited }))
-          .join('');
-        return resolvedChildren;
-      })
-      .join('');
-  }
-  
-  // For other selectors, use CSS selector matching
+  // Use CSS selector matching for everything
   const matches = querySelectorAll(doc, node.selector);
   
   if (matches.length === 0) {
     return `<!-- No matches found for selector: ${node.selector} -->`;
   }
   
-  // For non-fragment selectors, include outerHTML
+  // Process matches - fragments get innerHTML, others get outerHTML
   return matches
-    .map(match => resolveNodeWithTransclusions(match, doc, { ...options, visited: newVisited }))
+    .map(match => {
+      if (match.isFragment) {
+        // For fragments, include only children (innerHTML)
+        const resolvedChildren = match.children
+          .map(child => resolveNodeWithTransclusions(child, doc, { ...options, visited: newVisited }))
+          .join('');
+        return resolvedChildren;
+      } else {
+        // For regular elements, include outerHTML
+        return resolveNodeWithTransclusions(match, doc, { ...options, visited: newVisited });
+      }
+    })
     .join('');
 }
 

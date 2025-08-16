@@ -4,6 +4,31 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - UUID/NanoID Transclusion Support
+
+**User Request:** Fix transclusion to properly handle UUID/NID selectors (`##` prefix) and clarify that fragments are just elements with special innerHTML behavior during transclusion. Anonymous fragments are not addressable.
+
+**Changes Made:**
+- Simplified transclusion logic to use CSS selectors for everything
+  - Removed special fragment ID detection code
+  - All selectors now go through `querySelectorAll`
+- Fragments automatically get innerHTML treatment, other elements get outerHTML
+  - This is based on the `isFragment` property of matched elements
+  - Maintains backward compatibility
+- Anonymous fragments (`<#>`) are not selectable/transcludable
+  - They have no ID to reference
+  - Only named fragments (`<#name>`) can be transcluded
+- UUID/NID selectors (`##prefix`) work correctly in transclusion
+  - Fragments with uuid/nid attributes are findable
+  - Same matching rules apply (case-insensitive, dash-ignoring, O/0 interchangeable)
+- Added comprehensive test suite in `tests/uuid-transclusion.test.ts` (10 tests)
+- Updated existing tests to reflect new behavior
+- Removed `uuid-transclusion-analysis.md` as issues are resolved
+
+**Tests:** All 391 tests passing ✅
+
+---
+
 ## 2025-08-16 - Namespace Support for Labels
 
 **User Request:** Add namespace support for labels using `::` separator. Labels can be namespaced like `foo::bar` or `foo::bar::baz`. Selectors like `.foo::` match all labels in that namespace, while `.foo::bar` matches exactly.

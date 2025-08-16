@@ -397,8 +397,12 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
         return true;
       }
       // For fragments, also check the fragmentId
-      if (element.isFragment && element.fragmentId === selector.value) {
-        return true;
+      if (element.isFragment) {
+        // Anonymous fragments (no ID) shouldn't be selectable by #
+        // Only named fragments can be selected
+        if (element.fragmentId === selector.value && selector.value !== '') {
+          return true;
+        }
       }
       return false;
       
