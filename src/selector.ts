@@ -9,7 +9,8 @@ export enum SelectorType {
   Universal = 'Universal',
   Pseudo = 'Pseudo',
   Combinator = 'Combinator',
-  UuidPrefix = 'UuidPrefix'
+  UuidPrefix = 'UuidPrefix',
+  Fragment = 'Fragment'  // # selector - matches fragment elements
 }
 
 export enum CombinatorType {
@@ -157,15 +158,27 @@ export class SelectorParser {
       selector = { type: SelectorType.Universal };
     } else if (this.peek() === '#') {
       this.consume();
-      // Check for UUID/NID prefix selector (##)
-      if (this.peek() === '#') {
+      // Check for special fragment selectors
+      if (this.peek() === '*') {
+        // #* - not supported in simplified implementation
         this.consume();
-        // Accept alphanumeric and dashes (for both UUID and NID)
+        // Just treat as fragment selector for now
+        selector = { type: SelectorType.Fragment };
+      } else if (this.peek() === '#') {
+        // ## - UUID/NID prefix selector
+        this.consume();
         const prefix = this.consumeWhile(c => /[0-9a-zA-Z-]/.test(c));
         selector = { type: SelectorType.UuidPrefix, value: prefix };
       } else {
+        // Could be #id or just # (fragment selector)
         const id = this.parseIdentifier();
-        selector = { type: SelectorType.Id, value: id };
+        if (id) {
+          // #id - ID selector
+          selector = { type: SelectorType.Id, value: id };
+        } else {
+          // Just # - fragment selector (like a tag name for fragments)
+          selector = { type: SelectorType.Fragment };
+        }
       }
     } else if (this.peek() === '.') {
       this.consume();
@@ -332,14 +345,24 @@ export function matchesSelector(element: ElementNode, selector: Selector): boole
   return true;
 }
 
-function findMatchingElement(element: ElementNode, selector: Selector, combinator: CombinatorType): ElementNode | null {
+function findMatchingElement(element: ElementNode, selector: Selector, combinator: CombinatorType, crossFragmentBoundary: boolean = false): ElementNode | null {
   switch (combinator) {
     case CombinatorType.Descendant:
       // Find an ancestor that matches
       let ancestor = element.parent;
       while (ancestor) {
-        if (ancestor.type === NodeType.Element && matchesSimpleSelector(ancestor as ElementNode, selector)) {
-          return ancestor as ElementNode;
+        if (ancestor.type === NodeType.Element) {
+          const ancestorEl = ancestor as ElementNode;
+          
+          // Check if we should stop at fragment boundaries
+          if (!crossFragmentBoundary && ancestorEl.isFragment) {
+            // Don't cross fragment boundaries unless explicitly allowed
+            return null;
+          }
+          
+          if (matchesSimpleSelector(ancestorEl, selector)) {
+            return ancestorEl;
+          }
         }
         ancestor = ancestor.parent;
       }
@@ -457,6 +480,10 @@ function matchesSimpleSelector(element: ElementNode, selector: Selector): boolea
             return false;
         }
       }
+      
+    case SelectorType.Fragment:
+      // # selector matches fragment elements (like a tag selector for fragments)
+      return element.isFragment || false;
       
     case SelectorType.Pseudo:
       return matchesPseudoClass(element, selector.pseudoClass || '', selector.pseudoArgs);

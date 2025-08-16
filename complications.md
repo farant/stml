@@ -38,3 +38,40 @@ This document tracks situations where implementation was more complex than initi
 **ADR**: [002-css-selector-matching-direction.md](adr/002-css-selector-matching-direction.md)
 
 ---
+
+## 3. Fragment Boundary Selectors
+
+**Expected:** Simple implementation where selectors respect fragment boundaries
+**Actual:** Complex interaction between selector parsing, matching, and traversal
+
+**Why it's complex:**
+1. Selectors like `parent # .item` need to be understood as:
+   - Find `parent` elements
+   - Look for fragments inside them
+   - Find `.item` inside those fragments
+
+2. The selector parser sees `#` as an ID selector, but we need it to also mean:
+   - `#` alone = any fragment
+   - `#id` = specific fragment
+   - `##` = UUID prefix (already implemented)
+
+3. Fragment boundary crossing needs to be understood at multiple levels:
+   - During traversal (don't descend into fragments by default)
+   - During matching (complex selectors with fragment parts)
+   - During combinator resolution (descendant vs fragment-descendant)
+
+**Possible solutions:**
+1. **Two-phase parsing**: Parse selector first, then analyze for fragment requirements
+2. **Special combinator**: Treat space after `#` as a special fragment-crossing combinator
+3. **Traversal context**: Pass fragment depth/context through all matching functions
+4. **Preprocessing**: Transform `parent # .item` into a special internal representation
+
+**Current approach:** Trying solution 3 (traversal context) but hitting complexity with complex selectors.
+
+**Questions to resolve:**
+- Should `#` be a pseudo-class like `:is(fragment)` instead?
+- Should we use a different syntax like `parent >> .item` for fragment crossing?
+- How to handle `#` when it could mean ID or fragment?
+
+---
+

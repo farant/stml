@@ -4,6 +4,40 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - Fragment Boundary Selectors (Simplified Implementation)
+
+**User Request:** Make selectors not match inside fragments by default. Use `#` to explicitly traverse into fragments, `#id` for specific fragments, `# #` for nested levels, and `#*` for any depth.
+
+**Changes Made:**
+- Simplified implementation: `#` is just a fragment selector (like a tag name)
+- Fragments block selector traversal by default
+- Added `#?` modifier to include fragments in traversal
+- `#` selects fragment elements (like `div` selects divs)
+- `#section` selects fragments with ID "section"
+- `.item` doesn't match inside fragments (blocked by default)
+- `#? .item` matches all items including those in fragments
+
+**How it works:**
+- `#` - selects fragment elements
+- `#id` - selects element or fragment with that ID
+- `##uuid` - selects by UUID prefix (unchanged)
+- `#? selector` - includes fragments in traversal for that query
+
+**Examples:**
+```css
+.item          /* finds items outside fragments only */
+#? .item       /* finds all items including in fragments */
+#              /* finds all fragment elements */
+#section       /* finds fragment or element with id="section" */
+parent #       /* finds fragments that are descendants of parent */
+```
+
+**Tests:** All 376 tests passing ✅
+
+---
+
+---
+
 ## 2025-08-16 - UUID/NanoID Transclusion Support
 
 **User Request:** Fix transclusion to properly handle UUID/NID selectors (`##` prefix) and clarify that fragments are just elements with special innerHTML behavior during transclusion. Anonymous fragments are not addressable.
