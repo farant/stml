@@ -71,7 +71,53 @@ export function getTextContent(node: AnyStmlNode): string {
     return node.children.map(getTextContent).join('');
   }
   
+  // For transclusion nodes, try to get the content from the referenced fragment
+  if (node.type === NodeType.Transclusion) {
+    // Find the document root
+    let root = node.parent;
+    while (root && root.type !== NodeType.Document) {
+      root = root.parent;
+    }
+    
+    if (root && root.type === NodeType.Document) {
+      // Look for the fragment with matching selector
+      const selector = node.selector;
+      const fragment = findFragmentById(root, selector);
+      if (fragment) {
+        // Return the text content of the fragment
+        return getTextContent(fragment);
+      }
+    }
+  }
+  
   return '';
+}
+
+// Helper to find a fragment by ID selector
+function findFragmentById(node: AnyStmlNode, selector: string): ElementNode | null {
+  if (node.type === NodeType.Element) {
+    // Check if this is the fragment we're looking for
+    if (node.isFragment && selector.startsWith('#')) {
+      const id = selector.substring(1);
+      if (node.fragmentId === id || (id === '' && node.fragmentId === undefined)) {
+        return node;
+      }
+    }
+    
+    // Recursively search children
+    for (const child of node.children) {
+      const found = findFragmentById(child, selector);
+      if (found) return found;
+    }
+  } else if (node.type === NodeType.Document) {
+    // Search document children
+    for (const child of node.children) {
+      const found = findFragmentById(child, selector);
+      if (found) return found;
+    }
+  }
+  
+  return null;
 }
 
 export function toStmlString(node: AnyStmlNode, indent: number = 0): string {

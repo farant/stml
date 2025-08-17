@@ -223,21 +223,9 @@ export class StmlFormatter {
       // Forward/sandwich in preserved mode: content is sibling, not child
       if ((node.captureDirection === 'forward' || node.captureDirection === 'sandwich') && 
           node.children.length === 0) {
-        const parent = node.parent;
-        if (parent && 'children' in parent) {
-          const nodeIndex = parent.children.indexOf(node);
-          if (nodeIndex >= 0 && nodeIndex < parent.children.length - 1) {
-            const nextSibling = parent.children[nodeIndex + 1];
-            if (nextSibling) {
-              return this.formatCaptureElement(node, depth, previousNode, nextNode);
-            }
-          }
-        }
-        // Even if there's no sibling to capture, still format as capture operator
-        // This handles empty sandwich captures like <= div =>
-        if (node.captureDirection === 'sandwich') {
-          return this.formatCaptureElement(node, depth, previousNode, nextNode);
-        }
+        // Always format as capture operator when preserveCaptureOperators is true
+        // This handles both empty captures and captures with siblings
+        return this.formatCaptureElement(node, depth, previousNode, nextNode);
       }
       
       // Otherwise fall through to regular element formatting
@@ -514,18 +502,74 @@ export class StmlFormatter {
   private isSimpleContent(node: ElementNode): boolean {
     // Check if content is simple enough to inline
     if (node.children.length === 0) return true;
-    if (node.children.length > 1) return false;
     
-    const child = node.children[0]!;
-    if (child.type !== NodeType.Text) return false;
+    // Single text child
+    if (node.children.length === 1) {
+      const child = node.children[0]!;
+      if (child.type !== NodeType.Text) return false;
+      
+      const text = (child as TextNode).content;
+      
+      // Don't inline if text has newlines (unless it's raw content)
+      if (!node.isRawContent && text.includes('\n')) return false;
+      
+      // Don't inline if text is too long
+      if (this.options.maxLineLength && text.length > 60) return false;
+      
+      return true;
+    }
     
-    const text = (child as TextNode).content;
+    // Check for mixed inline content (text + inline elements like em, strong, span, etc.)
+    // This preserves the exact whitespace in cases like "text <em>emphasis</em> more text"
+    return this.isMixedInlineContent(node);
+  }
+  
+  private isMixedInlineContent(node: ElementNode): boolean {
+    // Common inline elements that should stay on same line with text
+    const inlineElements = new Set(['em', 'strong', 'b', 'i', 'u', 'span', 'a', 
+                                    'code', 'sub', 'sup', 'mark', 'small']);
     
-    // Don't inline if text has newlines (unless it's raw content)
-    if (!node.isRawContent && text.includes('\n')) return false;
+    // Check if all children are either text or inline elements
+    for (const child of node.children) {
+      if (child.type === NodeType.Text) {
+        // Text nodes are fine, but check if they have block-level newlines
+        const text = (child as TextNode).content;
+        // If text starts/ends with newline, it's probably block-level content
+        if (text.startsWith('\n') || text.endsWith('\n')) {
+          return false;
+        }
+      } else if (child.type === NodeType.Element) {
+        const elem = child as ElementNode;
+        // Must be an inline element
+        if (!inlineElements.has(elem.tagName)) {
+          return false;
+        }
+        // Recursively check that inline element's content is also simple
+        if (!this.isSimpleContent(elem)) {
+          return false;
+        }
+      } else {
+        // Other node types (comments, etc.) break inline flow
+        return false;
+      }
+    }
     
-    // Don't inline if text is too long
-    if (this.options.maxLineLength && text.length > 60) return false;
+    // Check total length isn't too long
+    if (this.options.maxLineLength) {
+      const totalLength = node.children.reduce((len, child) => {
+        if (child.type === NodeType.Text) {
+          return len + (child as TextNode).content.length;
+        } else if (child.type === NodeType.Element) {
+          // Rough estimate of element length
+          return len + 10 + (child as ElementNode).tagName.length * 2;
+        }
+        return len;
+      }, 0);
+      
+      if (totalLength > this.options.maxLineLength) {
+        return false;
+      }
+    }
     
     return true;
   }

@@ -63,13 +63,27 @@ export class StmlParser {
       if (prefix) {
         element.namespacePrefix = prefix;
       }
+      
+      // Only tags with ! suffix are raw content
+      // Regular pre, script, and style tags use smart whitespace trimming
     }
 
     while (this.peek().type !== TokenType.CloseTag && this.peek().type !== TokenType.EOF) {
-      const child = this.parseNode();
-      if (child) {
-        child.parent = element;
-        element.children.push(child);
+      // For raw content elements, handle text specially to preserve whitespace
+      if (element.isRawContent && this.peek().type === TokenType.Text) {
+        const textToken = this.consume();
+        const textNode: TextNode = {
+          type: NodeType.Text,
+          content: textToken.value  // Preserve exactly as-is for raw content
+        };
+        textNode.parent = element;
+        element.children.push(textNode);
+      } else {
+        const child = this.parseNode();
+        if (child) {
+          child.parent = element;
+          element.children.push(child);
+        }
       }
     }
 
@@ -128,12 +142,14 @@ export class StmlParser {
     // The next token should be the raw content as text
     if (this.peek().type === TokenType.Text) {
       const textToken = this.consume();
-      const trimmedContent = this.smartTrimWhitespace(textToken.value);
+      // For raw content, preserve the text exactly as-is, no trimming!
+      const content = textToken.value;
       
-      if (trimmedContent) {
+      // Only skip if truly empty (not just whitespace - raw content preserves whitespace)
+      if (content.length > 0) {
         const textNode: TextNode = {
           type: NodeType.Text,
-          content: trimmedContent
+          content: content
         };
         textNode.parent = element;
         element.children.push(textNode);
@@ -238,14 +254,16 @@ export class StmlParser {
     let content = token.value;
     
     // Check if this looks like intentionally formatted multiline content
-    if (content.startsWith('\n') || content.endsWith('\n')) {
+    // Apply smart trim if it looks like block-level content with indentation
+    if (content.includes('\n') && (content.startsWith('\n') || content.startsWith(' ') || content.startsWith('\t'))) {
+      // This looks like block-level content that should be dedented
       content = this.smartTrimWhitespace(content);
     } else {
-      // For inline text, just preserve as-is
+      // For inline text (no newlines or doesn't start with whitespace), preserve as-is
       content = token.value;
     }
     
-    // Skip entirely empty text nodes
+    // Skip entirely empty text nodes (but only if they're truly empty after trimming)
     if (content.trim().length === 0) {
       return null;
     }

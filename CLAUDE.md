@@ -152,6 +152,19 @@ When you resolve a complication or make a significant design decision:
 
 This documentation approach helps maintain project knowledge and assists future development.
 
+### Gradient Museum
+
+The project maintains a "Gradient Museum" (`tests/gradient-museum.test.ts`) - a living documentation of failures and learnings:
+- **Active Exhibits**: Current test.skip cases with full documentation of constraints
+- **Graduated Exhibits**: Fixed issues that preserve the learning
+- **Each failure is a gift** that teaches us about system constraints
+
+When you encounter a failure:
+1. Add it to the Gradient Museum as a skipped test
+2. Document what you EXPECT vs what ACTUALLY happens
+3. Extract the GRADIENT - what constraint does this reveal?
+4. When fixed, move to Graduated section but KEEP THE LEARNING
+
 ### Changelog Documentation
 
 Maintain a `changelog.md` file and update it after each development session:
@@ -176,3 +189,44 @@ Example:
 ```
 
 This chronological format helps maintain context for AI assistants and developers understanding the project's evolution.
+
+## Project Architecture
+
+### Module Organization
+The project follows a **feature-based architecture**:
+```
+src/
+  features/       # Feature-specific logic
+    capture/      # Capture operators (>, <), <=...=>)
+    transclusion/ # Transclusion handling (<<selector>>)
+    fragments/    # Fragment system (#tags)
+  formatters/     # Output formatting
+    handlers/     # Formatting utilities
+  stml/          # Stml class operations (split into small modules)
+```
+
+### File Size Guidelines
+- **Target**: Keep files under 200 lines
+- **Maximum**: 400 lines for complex core modules
+- **If a file exceeds 400 lines**: Consider splitting by natural fault lines
+- **Natural fault lines**: Look for cohesive groups of functionality
+
+### Testing Philosophy
+- **Every constraint is a learning opportunity** - Document in Gradient Museum
+- **Integration tests before refactoring** - Capture current behavior first
+- **Performance baselines** - Measure before optimizing (e.g., 1000 nodes < 100ms)
+- **Round-trip fidelity** - parse → format → parse should be identical
+
+### Refactoring Principles
+From our architectural advisors:
+- **"Extraction for extraction's sake = theater"** - Some coupling represents true unity
+- **"Petit-mais-complet"** - Each module should be small but complete
+- **"We're not building perfect architecture"** - Just make today's code better than yesterday's
+- **Natural boundaries > forced separation** - Let the code tell you where to split
+
+### Known Constraints (from Gradient Museum)
+1. **tokenizer-parser-coupling** - Raw content and capture operators exist at different abstraction levels
+2. **sandwich-single-sibling-assumption** - Sandwich capture semantic unclear for multiple elements
+3. **ast-information-loss** - AST doesn't preserve enough info for perfect roundtrip
+4. **nested-capture-counting** - Nested structures need stack-based tracking
+5. **fragment-traversal-blocking** - Default behaviors need escape hatches

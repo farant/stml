@@ -1,0 +1,34 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Golden Path Integration Tests Round-trip Fidelity complex document with all features round-trips 1`] = `
+"<root>
+  <#header>Fragment Header</#>
+  <div (>Forward capture content
+  
+  <) back>
+  Backward capture
+  <= sandwich =>Middle content
+  
+  <raw!>Literal content</raw>
+
+  <<#header>>
+</root>"
+`;
+
+exports[`Golden Path Integration Tests Format Output Consistency STML format snapshot 1`] = `
+"<root>
+  <child attr="value">Text</child>
+</root>"
+`;
+
+exports[`Golden Path Integration Tests Format Output Consistency XML format snapshot 1`] = `
+"<root>
+  <child attr="value">Text</child>
+</root>"
+`;
+
+exports[`Golden Path Integration Tests Format Output Consistency format with options snapshot 1`] = `
+"<root>
+    <child>Text</child>
+</root>"
+`;

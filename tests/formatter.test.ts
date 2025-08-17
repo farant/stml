@@ -304,13 +304,8 @@ Line 2
       const doc = parseStml(stml);
       
       const formatted = formatStml(doc);
-      expect(formatted).toBe(
-`<p>
-  Text before
-  <b>bold</b>
-  text after
-</p>`
-      );
+      // Mixed inline content should stay on one line to preserve whitespace
+      expect(formatted).toBe('<p>Text before <b>bold</b> text after</p>');
     });
 
     test('should handle complex nested structures', () => {

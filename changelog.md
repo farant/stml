@@ -1,5 +1,44 @@
 # Changelog
 
+## 2025-08-17 - Prairie-Wright Refactoring of Stml Class
+
+**User Request:** Split stml.ts (816 lines) into smaller modules while maintaining fluent API
+
+**Changes Made:**
+- Created operations/ directory with specialized wright-modules:
+  - query-ops.ts - find, filter, querySelector operations
+  - traversal-ops.ts - parent, children, siblings, closest navigation
+  - attribute-ops.ts - attr, addClass, removeClass, hasClass management
+  - mutation-ops.ts - append, prepend, remove, replace DOM operations
+  - content-ops.ts - text, html, innerHTML, outerHTML operations
+- Created stml-refactored.ts as thin facade (~400 lines) that delegates to operations
+- Maintained full fluent API compatibility with jQuery-like chaining
+- Applied "Facade with Delegated Operations" pattern for prairie-patience decomposition
+- Each operation module is wright-sized (50-150 lines) and single-responsibility
+
+**Architecture Decision:**
+- Chose delegation over inheritance to maintain simplicity
+- Kept Stml class as facade to preserve existing API
+- Operations are static methods for easy testing and reusability
+- Helper methods passed as callbacks to avoid circular dependencies
+
+## 2025-08-17 - Modularize Capture Logic
+
+**User Request:** Extract capture logic from capture-parser.ts into src/features/capture/
+
+**Changes Made:**
+- Created modular capture feature structure in src/features/capture/
+  - types.ts - Shared types and interfaces
+  - detector.ts - Detection utilities for capture operators
+  - forward.ts - Forward capture (>) logic
+  - backward.ts - Backward capture (<) logic
+  - sandwich.ts - Sandwich capture (<=...=>) logic
+  - processor.ts - Main processing orchestration
+  - utils.ts - Utility functions
+  - index.ts - Public API and exports
+- Updated parser.ts to import from new modular structure
+- Maintained all existing functionality with better separation of concerns
+
 A chronological log of changes made during development sessions. Each entry represents work done in response to user requests.
 
 ---

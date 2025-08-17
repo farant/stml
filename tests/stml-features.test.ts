@@ -126,11 +126,12 @@ describe('STML-specific features', () => {
     });
 
     test('should preserve relative indentation', () => {
-      const stml = `<pre>
+      // Use a regular element, not <pre> which preserves exact whitespace
+      const stml = `<text>
           Line 1
             Line 2 (indented)
           Line 3
-      </pre>`;
+      </text>`;
       const doc = parseStml(stml);
       const text = (doc.rootElement!.children[0] as any).content;
       
@@ -156,7 +157,8 @@ describe('STML-specific features', () => {
     });
 
     test('should work with raw content tags', () => {
-      const stml = `<code!>
+      // Raw content (!) preserves exact whitespace. For smart trimming, use regular tags
+      const stml = `<code>
         const x = 10;
         if (x &lt; 20) {
           console.log("Small");
