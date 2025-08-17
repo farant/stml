@@ -47,13 +47,19 @@ export function querySelector(node: AnyStmlNode, selector: string): ElementNode 
  */
 export function querySelectorAll(node: AnyStmlNode, selector: string): ElementNode[] {
   // Handle #? modifier - include fragments in search
-  const includeFragments = selector.includes('#?');
+  let includeFragments = selector.includes('#?');
   if (includeFragments) {
     // Remove #? and search normally (fragments won't block traversal)
     selector = selector.replace(/#\?/g, '');
   }
   
   const parsed = new SelectorParser(selector).parse();
+  
+  // Also include fragments if the selector explicitly targets them
+  if (selectorTargetsFragments(parsed)) {
+    includeFragments = true;
+  }
+  
   const results: ElementNode[] = [];
   
   function traverse(current: AnyStmlNode) {
@@ -92,6 +98,18 @@ function selectorTargetsFragments(selector: any): boolean {
   while (current) {
     // Check if any part of the selector is a fragment selector
     if (current.type === SelectorType.Fragment) {
+      return true;
+    }
+    // Check for :is(fragment) pseudo-selector
+    if (current.type === SelectorType.Pseudo && 
+        current.pseudoClass === 'is' && 
+        current.pseudoArgs?.trim() === 'fragment') {
+      return true;
+    }
+    // Check for :not(fragment) pseudo-selector (also needs to see fragments)
+    if (current.type === SelectorType.Pseudo && 
+        current.pseudoClass === 'not' && 
+        current.pseudoArgs?.trim() === 'fragment') {
       return true;
     }
     current = current.next;

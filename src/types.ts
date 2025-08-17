@@ -20,6 +20,8 @@ export interface DocumentNode extends StmlNode {
   rootElement?: ElementNode;
 }
 
+export type CaptureDirection = 'forward' | 'backward' | 'sandwich' | 'none';
+
 export interface ElementNode extends StmlNode {
   type: NodeType.Element;
   tagName: string;
@@ -30,6 +32,8 @@ export interface ElementNode extends StmlNode {
   isRawContent?: boolean;
   isFragment?: boolean;
   fragmentId?: string;
+  captureDirection?: CaptureDirection;
+  captureCount?: number; // Number of capture operators (e.g., ((( = 3)
 }
 
 export interface TextNode extends StmlNode {

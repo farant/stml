@@ -21,11 +21,11 @@ export type { ParseFileOptions, FileContext } from './file-parser';
 
 import { StmlParser } from './parser';
 
-export function parseStml(stml: string) {
-  const parser = new StmlParser(stml);
+export function parseStml(stml: string, options?: { preserveCaptureOperators?: boolean }) {
+  const parser = new StmlParser(stml, options);
   return parser.parse();
 }
 
-export function parseStmlSync(stml: string) {
-  return parseStml(stml);
+export function parseStmlSync(stml: string, options?: { preserveCaptureOperators?: boolean }) {
+  return parseStml(stml, options);
 }

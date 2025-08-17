@@ -15,10 +15,12 @@ import type {
 export class StmlParser {
   private tokens: Token[];
   private position: number = 0;
+  private preserveCaptureOperators: boolean = false;
 
-  constructor(input: string) {
+  constructor(input: string, options?: { preserveCaptureOperators?: boolean }) {
     const tokenizer = new Tokenizer(input);
     this.tokens = tokenizer.tokenize();
+    this.preserveCaptureOperators = options?.preserveCaptureOperators ?? false;
   }
 
   private peek(): Token {
@@ -101,13 +103,23 @@ export class StmlParser {
 
     // Check if this raw tag has captured content from forward capture
     if ((openTag as any).capturedContent !== undefined) {
-      // Use the captured content directly
-      const textNode: TextNode = {
-        type: NodeType.Text,
-        content: (openTag as any).capturedContent
-      };
-      textNode.parent = element;
-      element.children.push(textNode);
+      // This is a raw tag with forward capture (e.g., <tag! (>)
+      // Mark it as a forward capture element when preserving operators
+      if (this.preserveCaptureOperators) {
+        element.captureDirection = 'forward';
+        element.captureCount = (openTag as any).captureCount || 1;
+        // Don't add the captured content as a child, leave it as a sibling
+        // The tokenizer has already consumed it, but we need to add it back
+        // Actually, the content will be the next token since we're preserving
+      } else {
+        // Use the captured content directly as a child
+        const textNode: TextNode = {
+          type: NodeType.Text,
+          content: (openTag as any).capturedContent
+        };
+        textNode.parent = element;
+        element.children.push(textNode);
+      }
       
       // No closing tag needed for forward capture raw tags
       return element;
@@ -351,11 +363,15 @@ export class StmlParser {
       tagName,
       attributes: token.attributes || new Map(),
       children: [],
-      isRawContent
+      isRawContent,
+      captureDirection: 'forward',
+      captureCount: token.captureCount
     } as ElementNode;
     
-    // Mark with capture count for post-processing
-    (element as any).__forwardCapture = token.captureCount;
+    // Only mark for post-processing if we're not preserving capture operators
+    if (!this.preserveCaptureOperators) {
+      (element as any).__forwardCapture = token.captureCount;
+    }
     
     const [localName, prefix] = this.parseQName(tagName);
     element.tagName = localName;
@@ -373,11 +389,15 @@ export class StmlParser {
       type: NodeType.Element,
       tagName: token.value,
       attributes: token.attributes || new Map(),
-      children: []
+      children: [],
+      captureDirection: 'backward',
+      captureCount: token.captureCount
     };
     
-    // Mark with capture count for post-processing
-    (element as any).__backwardCapture = token.captureCount;
+    // Only mark for post-processing if we're not preserving capture operators
+    if (!this.preserveCaptureOperators) {
+      (element as any).__backwardCapture = token.captureCount;
+    }
     
     const [localName, prefix] = this.parseQName(token.value);
     element.tagName = localName;
@@ -395,11 +415,14 @@ export class StmlParser {
       type: NodeType.Element,
       tagName: token.value,
       attributes: token.attributes || new Map(),
-      children: []
+      children: [],
+      captureDirection: 'sandwich'
     };
     
-    // Mark for post-processing
-    (element as any).__sandwichCapture = true;
+    // Only mark for post-processing if we're not preserving capture operators
+    if (!this.preserveCaptureOperators) {
+      (element as any).__sandwichCapture = true;
+    }
     
     const [localName, prefix] = this.parseQName(token.value);
     element.tagName = localName;
@@ -430,10 +453,13 @@ export class StmlParser {
       }
     }
 
-    // Apply capture operator post-processing
-    const { processCaptureOperators } = require('./capture-parser');
-    const processedDocument = processCaptureOperators(document);
-
-    return processedDocument as DocumentNode;
+    // Apply capture operator post-processing only if we're not preserving them
+    if (!this.preserveCaptureOperators) {
+      const { processCaptureOperators } = require('./capture-parser');
+      const processedDocument = processCaptureOperators(document);
+      return processedDocument as DocumentNode;
+    }
+    
+    return document;
   }
 }

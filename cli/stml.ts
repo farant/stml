@@ -8,7 +8,8 @@ import {
   S, 
   formatStml, 
   formatXml,
-  parseStmlWithContext
+  parseStmlWithContext,
+  StmlParser
 } from '../src';
 
 const program = new Command();
@@ -226,6 +227,165 @@ program
     }
   });
 
+// Query command - query elements using CSS selectors
+program
+  .command('query <input> <selector>')
+  .alias('find')
+  .description('Query elements in an STML file using CSS selectors')
+  .option('--count', 'show only the count of matching elements', false)
+  .option('--text', 'show text content of matching elements', false)
+  .option('--attrs', 'show attributes of matching elements', false)
+  .option('--format <type>', 'output format: stml, xml, or text', 'stml')
+  .action((input: string, selector: string, options: any) => {
+    try {
+      const inputPath = path.resolve(input);
+      
+      if (!fs.existsSync(inputPath)) {
+        console.error(`Error: File not found: ${inputPath}`);
+        process.exit(1);
+      }
+      
+      const doc = parseStmlFileSync(inputPath);
+      const stml = S(doc);
+      const results = stml.find(selector);
+      
+      if (options.count) {
+        console.log(results.length);
+      } else if (results.length === 0) {
+        console.log('No matching elements found');
+      } else {
+        console.log(`Found ${results.length} matching element(s):\n`);
+        
+        results.each((node, i) => {
+          const el = S(node);
+          console.log(`[${i + 1}] ${el.tagName()}`);
+          
+          if (options.attrs) {
+            const attrs = el.attributes();
+            if (Object.keys(attrs).length > 0) {
+              console.log(`    Attributes: ${JSON.stringify(attrs)}`);
+            }
+          }
+          
+          if (options.text) {
+            const text = el.text().trim();
+            if (text) {
+              const preview = text.length > 100 ? text.substring(0, 100) + '...' : text;
+              console.log(`    Text: ${preview}`);
+            }
+          }
+          
+          if (options.format !== 'text') {
+            const formatted = options.format === 'xml' 
+              ? el.formatXml({ indent: '  ' })
+              : el.format({ indent: '  ' });
+            console.log('    Content:');
+            console.log(formatted.split('\n').map((line: string) => '      ' + line).join('\n'));
+          }
+          
+          console.log();
+        });
+      }
+    } catch (error: any) {
+      console.error(`Error querying file: ${error.message}`);
+      process.exit(1);
+    }
+  });
+
+// Test command - test various STML features
+program
+  .command('test <input>')
+  .description('Test and analyze STML file features')
+  .option('--features', 'list all STML features used in the file', false)
+  .option('--tree', 'show document tree structure', false)
+  .option('--capture', 'analyze capture operators', false)
+  .action((input: string, options: any) => {
+    try {
+      const inputPath = path.resolve(input);
+      
+      if (!fs.existsSync(inputPath)) {
+        console.error(`Error: File not found: ${inputPath}`);
+        process.exit(1);
+      }
+      
+      const content = fs.readFileSync(inputPath, 'utf-8');
+      
+      // Parse with preserveCaptureOperators to see capture syntax
+      const parser = new StmlParser(content, { preserveCaptureOperators: true });
+      const docWithCaptures = parser.parse();
+      const docProcessed = parseStmlFileSync(inputPath);
+      
+      const stmlWithCaptures = S(docWithCaptures);
+      const stmlProcessed = S(docProcessed);
+      
+      if (options.features) {
+        console.log('📋 STML Features Used:\n');
+        
+        // Check for fragments
+        const fragments = stmlProcessed.find(':is(fragment)');
+        if (fragments.length > 0) {
+          console.log(`✓ Fragments: ${fragments.length} found`);
+        }
+        
+        // Check for raw content tags
+        const rawTags = stmlProcessed.find('*').filter((el: any) => {
+          return el.node && el.node.isRawContent === true;
+        });
+        if (rawTags.length > 0) {
+          console.log(`✓ Raw content tags (!): ${rawTags.length} found`);
+        }
+        
+        // Check for transclusions
+        if (stmlProcessed.hasTransclusions()) {
+          const count = countTransclusions(docProcessed);
+          console.log(`✓ Transclusions: ${count} found`);
+        }
+        
+        // Check for labels with namespaces
+        const withNamespaces = stmlProcessed.find('*[labels*="::"]');
+        if (withNamespaces.length > 0) {
+          console.log(`✓ Namespaced labels: ${withNamespaces.length} elements`);
+        }
+        
+        // Check for UUID/NanoID attributes
+        const withUuid = stmlProcessed.find('[uuid]');
+        const withNid = stmlProcessed.find('[nid]');
+        if (withUuid.length > 0) {
+          console.log(`✓ UUID attributes: ${withUuid.length} elements`);
+        }
+        if (withNid.length > 0) {
+          console.log(`✓ NanoID attributes: ${withNid.length} elements`);
+        }
+        
+        // Check for capture operators in source
+        if (content.includes('<(') || content.includes('(>') || content.includes('<)') || 
+            content.includes(')>') || content.includes('<=') || content.includes('=>')) {
+          console.log(`✓ Capture operators: detected in source`);
+        }
+      }
+      
+      if (options.tree) {
+        console.log('\n🌳 Document Tree Structure:\n');
+        printTree(docProcessed.rootElement || docProcessed, 0);
+      }
+      
+      if (options.capture) {
+        console.log('\n🎯 Capture Operator Analysis:\n');
+        
+        // Compare structures
+        console.log('Before capture processing (preserveCaptureOperators: true):');
+        console.log(stmlWithCaptures.format({ indent: '  ' }));
+        
+        console.log('\nAfter capture processing:');
+        console.log(stmlProcessed.formatXml({ indent: '  ' }));
+      }
+      
+    } catch (error: any) {
+      console.error(`Error testing file: ${error.message}`);
+      process.exit(1);
+    }
+  });
+
 // Validate command - validate STML syntax
 program
   .command('validate <input>')
@@ -270,6 +430,44 @@ function countTransclusions(node: any): number {
   }
   
   return count;
+}
+
+// Helper function to print tree structure
+function printTree(node: any, depth: number = 0) {
+  const indent = '  '.repeat(depth);
+  const prefix = depth === 0 ? '' : '├─ ';
+  
+  if (node.type === 'Document') {
+    console.log('Document');
+    if (node.rootElement) {
+      printTree(node.rootElement, depth + 1);
+    }
+    for (const child of node.children || []) {
+      printTree(child, depth + 1);
+    }
+  } else if (node.type === 'Element') {
+    const attrEntries = Array.from(node.attributes.entries()) as [string, string][];
+    const attrs = node.attributes.size > 0 
+      ? ` [${attrEntries.map(([k, v]) => `${k}="${v}"`).join(' ')}]`
+      : '';
+    const fragment = node.isFragment ? ` (fragment#${node.fragmentId || ''})` : '';
+    const raw = node.isRawContent ? '!' : '';
+    console.log(`${indent}${prefix}${node.tagName}${raw}${fragment}${attrs}`);
+    for (const child of node.children || []) {
+      printTree(child, depth + 1);
+    }
+  } else if (node.type === 'Text') {
+    const text = node.content.trim();
+    if (text) {
+      const preview = text.length > 60 ? text.substring(0, 60) + '...' : text;
+      console.log(`${indent}${prefix}"${preview}"`);
+    }
+  } else if (node.type === 'Transclusion') {
+    console.log(`${indent}${prefix}<<${node.selector}>>`);
+  } else if (node.type === 'Comment') {
+    const preview = node.content.length > 60 ? node.content.substring(0, 60) + '...' : node.content;
+    console.log(`${indent}${prefix}<!-- ${preview} -->`);
+  }
 }
 
 // Parse arguments

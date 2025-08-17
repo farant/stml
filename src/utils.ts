@@ -118,18 +118,60 @@ export function getInnerXml(node: AnyStmlNode): string {
     .join('');
 }
 
+/**
+ * Helper to serialize children of a node, skipping those consumed by capture operators
+ */
+function serializeChildren(node: { children: AnyStmlNode[] }, indent: number, mode: 'stml' | 'xml', joinStr: string = '\n'): string {
+  const serialized: string[] = [];
+  let skipNext = false;
+  
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i];
+    
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+    
+    // Check if this is a capture element that will consume the next sibling
+    if (child?.type === NodeType.Element) {
+      const element = child as ElementNode;
+      if ((element.captureDirection === 'forward' || element.captureDirection === 'sandwich') && 
+          element.children.length === 0 &&
+          i < node.children.length - 1) {
+        const nextSibling = node.children[i + 1];
+        if (nextSibling?.type === NodeType.Text) {
+          // This capture element will include the next text sibling, so skip it
+          skipNext = true;
+        }
+      }
+    }
+    
+    if (child) {
+      serialized.push(serializeNode(child, indent, mode));
+    }
+  }
+  
+  return serialized.join(joinStr);
+}
+
 function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'): string {
   const spaces = '  '.repeat(indent);
   
   switch (node.type) {
     case NodeType.Document:
-      return node.children.map(child => serializeNode(child, indent, mode)).join('\n');
+      return serializeChildren(node, indent, mode);
     
     case NodeType.Transclusion:
       // Serialize as transclusion tag (not expanded)
       return `${spaces}<<${node.selector}>>`;
       
     case NodeType.Element:
+      // Handle capture operators in STML mode
+      if (mode === 'stml' && node.captureDirection && node.captureDirection !== 'none') {
+        return serializeCaptureElement(node, indent, mode);
+      }
+      
       const attrs = Array.from(node.attributes.entries())
         .map(([key, value]) => {
           // Handle boolean attributes
@@ -163,9 +205,7 @@ function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'):
             return `${spaces}<${xmlTag}${xmlAttrs ? ' ' + xmlAttrs : ''}>${content}</${xmlTag}>`;
           }
           
-          const children = node.children
-            .map(child => serializeNode(child, indent + 1, mode))
-            .join('\n');
+          const children = serializeChildren(node, indent + 1, mode);
           
           return `${spaces}<${xmlTag}${xmlAttrs ? ' ' + xmlAttrs : ''}>\n${children}\n${spaces}</${xmlTag}>`;
         } else {
@@ -183,9 +223,7 @@ function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'):
             return `${spaces}<${fragmentTag}${attrs ? ' ' + attrs : ''}>${content}</#>`;
           }
           
-          const children = node.children
-            .map(child => serializeNode(child, indent + 1, mode))
-            .join('\n');
+          const children = serializeChildren(node, indent + 1, mode);
           
           return `${spaces}<${fragmentTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</#>`;
         }
@@ -217,9 +255,7 @@ function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'):
         return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>${content}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       }
       
-      const children = node.children
-        .map(child => serializeNode(child, indent + 1, mode))
-        .join('\n');
+      const children = serializeChildren(node, indent + 1, mode);
       
       return `${spaces}<${openTag}${attrs ? ' ' + attrs : ''}>\n${children}\n${spaces}</${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}>`;
       
@@ -261,6 +297,103 @@ export function unescapeStml(text: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&amp;/g, '&');
+}
+
+/**
+ * Serialize an element with capture operator syntax
+ */
+function serializeCaptureElement(node: ElementNode, indent: number = 0, mode: 'stml' | 'xml' = 'stml'): string {
+  const spaces = '  '.repeat(indent);
+  const tagName = `${node.namespacePrefix ? node.namespacePrefix + ':' : ''}${node.tagName}${node.isRawContent ? '!' : ''}`;
+  const attrs = Array.from(node.attributes.entries())
+    .map(([key, value]) => {
+      if (value === 'true' && mode === 'stml') {
+        return key;
+      }
+      return `${key}="${escapeStml(value)}"`;
+    })
+    .join(' ');
+  const attrStr = attrs ? ' ' + attrs : '';
+  
+  // Get capture operators based on direction and count
+  const captureCount = node.captureCount || 1;
+  
+  switch (node.captureDirection) {
+    case 'forward': {
+      const captureOp = '('.repeat(captureCount);
+      
+      // For forward capture with no children, check if we need to include the next sibling
+      if (node.children.length === 0) {
+        // Check if there's a text sibling immediately after (when preserveCaptureOperators is true)
+        const parent = node.parent;
+        if (parent && 'children' in parent) {
+          const nodeIndex = parent.children.indexOf(node);
+          if (nodeIndex >= 0 && nodeIndex < parent.children.length - 1) {
+            const nextSibling = parent.children[nodeIndex + 1];
+            // If the next sibling is text, include it inline
+            if (nextSibling && nextSibling.type === NodeType.Text) {
+              return `${spaces}<${tagName}${attrStr} ${captureOp}>${(nextSibling as any).content}`;
+            }
+          }
+        }
+        return `${spaces}<${tagName}${attrStr} ${captureOp}>`;
+      }
+      
+      // For forward capture with children, serialize children inline if text-only
+      const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
+      if (hasTextOnly) {
+        const content = node.children.map(child => serializeNode(child, 0, mode)).join('');
+        return `${spaces}<${tagName}${attrStr} ${captureOp}>${content}`;
+      }
+      
+      // Otherwise serialize with line breaks
+      const children = node.children
+        .map(child => serializeNode(child, indent + 1, mode))
+        .join('\n');
+      return `${spaces}<${tagName}${attrStr} ${captureOp}>\n${children}`;
+    }
+    
+    case 'backward': {
+      const captureOp = ')'.repeat(captureCount);
+      // Backward capture: <) tag >
+      return `${spaces}<${captureOp} ${tagName}${attrStr}>`;
+    }
+    
+    case 'sandwich': {
+      // Sandwich capture: <= tag =>
+      
+      // Check for no children but a text sibling (when preserveCaptureOperators is true)
+      if (node.children.length === 0) {
+        const parent = node.parent;
+        if (parent && 'children' in parent) {
+          const nodeIndex = parent.children.indexOf(node);
+          if (nodeIndex >= 0 && nodeIndex < parent.children.length - 1) {
+            const nextSibling = parent.children[nodeIndex + 1];
+            // If the next sibling is text, include it inline
+            if (nextSibling && nextSibling.type === NodeType.Text) {
+              return `${spaces}<= ${tagName}${attrStr} =>${(nextSibling as any).content}`;
+            }
+          }
+        }
+        return `${spaces}<= ${tagName}${attrStr} =>`;
+      }
+      
+      const hasTextOnly = node.children.every(child => child.type === NodeType.Text);
+      if (hasTextOnly) {
+        const content = node.children.map(child => serializeNode(child, 0, mode)).join('');
+        return `${spaces}<= ${tagName}${attrStr} =>${content}`;
+      }
+      
+      const children = node.children
+        .map(child => serializeNode(child, indent + 1, mode))
+        .join('\n');
+      return `${spaces}<= ${tagName}${attrStr} =>\n${children}`;
+    }
+    
+    default:
+      // Should not reach here
+      return '';
+  }
 }
 
 export function validateStml(stml: string): { valid: boolean; error?: string } {

@@ -4,6 +4,36 @@ A chronological log of changes made during development sessions. Each entry repr
 
 ---
 
+## 2025-08-16 - Capture Operator Round-tripping Support & Formatter Rules
+
+**User Request:** 
+1. Can capture tags be preserved through parsing and reproduced in serialized output?
+2. Add formatting rules for capture operators, fragments, and transclusions
+
+**Changes Made:**
+
+**Round-tripping:**
+- Added `preserveCaptureOperators` option to parser
+- Modified parser to skip capture operator processing when flag is set
+- Updated serializer to detect and output original capture syntax
+- Handles forward (`<tag (>`), backward (`<) tag>`), and sandwich (`<= tag =>`) captures
+- Serializer properly combines capture elements with their sibling content
+
+**Formatting Rules:**
+- Forward capture (`<tag (>`): text on same line if < 70 chars, otherwise indented
+- Multiple captures (`((`, `(((`) always put content on next line indented
+- Fragments (`<#>`) and transclusions (`<<>>`) get blank lines around them
+- Backward (`<) tag>`) and sandwich (`<= tag =>`) format normally
+
+**How it works:**
+- Parse with `parseStml(input, { preserveCaptureOperators: true })` for round-tripping
+- Formatter detects capture operators and applies special formatting rules
+- Line length calculation for forward capture considers 70 character limit
+
+**Tests:** 7 capture round-trip tests passing, 14 formatter tests passing
+
+---
+
 ## 2025-08-16 - Fragment Boundary Selectors (Simplified Implementation)
 
 **User Request:** Make selectors not match inside fragments by default. Use `#` to explicitly traverse into fragments, `#id` for specific fragments, `# #` for nested levels, and `#*` for any depth.

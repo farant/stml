@@ -1,6 +1,10 @@
 import { describe, test, expect } from 'bun:test';
 import { S } from '../src';
 
+// These tests document the AST structure after capture operator processing
+// They use formatXml() to show the tree structure without capture syntax
+// For testing STML round-tripping with capture syntax, see capture-roundtrip.test.ts
+
 describe('Capture Operators - Edge Case Behavior Documentation', () => {
   describe('Current Implementation Behavior', () => {
     test('multiple sandwiches in sequence - second sandwich becomes empty', () => {
@@ -18,8 +22,8 @@ describe('Capture Operators - Edge Case Behavior Documentation', () => {
       expect(w2?.children().length).toBe(0); // w2 is empty
       expect(doc.find('b').length).toBe(1); // b stays at document level
       
-      // Document the actual structure
-      expect(doc.format()).toBe(
+      // Document the actual structure (as XML, not STML)
+      expect(doc.formatXml()).toBe(
 `<w1>
   <a>1</a>
   <w2 />
@@ -45,7 +49,7 @@ describe('Capture Operators - Edge Case Behavior Documentation', () => {
       expect(middle?.children().length).toBe(0);
       
       // Document the actual structure
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<backward>
   <forward>
     <middle />
@@ -71,7 +75,7 @@ describe('Capture Operators - Edge Case Behavior Documentation', () => {
       expect(back2?.find('back1').length).toBe(0);
       
       // Document the actual structure
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<forward>
   <back1 />
   <back2 />
@@ -95,7 +99,7 @@ describe('Capture Operators - Edge Case Behavior Documentation', () => {
       expect(forward?.find('d').length).toBe(1);
       
       // Document the actual structure
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<a>1</a>
 <backward>
   <b>2</b>
@@ -129,7 +133,7 @@ describe('Capture Operators - Edge Case Behavior Documentation', () => {
       expect(doc.toString()).toContain('text');
       
       // Document the actual structure
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<a>1</a>
 <forward>
   <b1 />
@@ -157,7 +161,7 @@ text`
       expect(inner).toBeDefined();
       expect(inner?.children().length).toBe(0); // inner didn't capture anything
       
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<outer>
   <inner />
 </outer>`
@@ -179,7 +183,7 @@ text`
       // backward doesn't capture anything (backward capture skipped)
       expect(backward?.children().length).toBe(0);
       
-      expect(doc.format()).toBe(
+      expect(doc.formatXml()).toBe(
 `<outer>
   <inner> text </inner>
   <backward />

@@ -103,7 +103,21 @@ export class Tokenizer {
     while (this.position < this.input.length) {
       this.skipWhitespace();
       
-      if (this.peek() === '>' || (this.peek() === '/' && this.peek(1) === '>')) {
+      // Stop at closing tags or capture operators
+      if (this.peek() === '>' || 
+          (this.peek() === '/' && this.peek(1) === '>') ||
+          this.peek() === '(') {  // Stop at forward capture operator
+        break;
+      }
+      
+      // Also check if this looks like an attribute name
+      // But only break silently for capture operators
+      if (!this.isNameStartChar(this.peek())) {
+        // If it's not a capture operator, this is an error that parseName will catch
+        if (this.peek() !== '(') {
+          // Let parseName throw the error
+          const name = this.parseName();
+        }
         break;
       }
       
@@ -379,7 +393,11 @@ export class Tokenizer {
     
     this.skipWhitespace();
     
-    // Check for forward capture before parsing attributes
+    // Parse attributes first
+    let attributes = this.parseAttributes();
+    this.skipWhitespace();
+    
+    // Check for forward capture after attributes
     let captureCount = 0;
     while (this.peek() === '(') {
       captureCount++;
@@ -393,23 +411,17 @@ export class Tokenizer {
       // The captureCount indicates how many lines to capture
     }
     
-    // Only parse attributes if not a forward capture
-    let attributes = new Map<string, string>();
-    if (captureCount === 0) {
-      attributes = this.parseAttributes();
-      this.skipWhitespace();
-      
-      if (this.peek() === '/' && this.peek(1) === '>') {
-        this.consume(2);
-        return {
-          type: TokenType.SelfClosingTag,
-          value: name + (isRawContent ? '!' : ''),
-          position: start,
-          line: startLine,
-          column: startColumn,
-          attributes
-        };
-      }
+    // Check for self-closing tag
+    if (captureCount === 0 && this.peek() === '/' && this.peek(1) === '>') {
+      this.consume(2);
+      return {
+        type: TokenType.SelfClosingTag,
+        value: name + (isRawContent ? '!' : ''),
+        position: start,
+        line: startLine,
+        column: startColumn,
+        attributes
+      };
     }
     
     if (this.peek() !== '>') {
@@ -517,8 +529,9 @@ export class Tokenizer {
           position: start,
           line: startLine,
           column: startColumn,
-          attributes: new Map(),
-          capturedContent: capturedLines.join('\n')
+          attributes,
+          capturedContent: capturedLines.join('\n'),
+          captureCount
         } as any;
       }
       
@@ -530,7 +543,7 @@ export class Tokenizer {
         position: start,
         line: startLine,
         column: startColumn,
-        attributes: new Map()
+        attributes
       };
     }
     

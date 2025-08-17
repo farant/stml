@@ -397,12 +397,14 @@ export class Stml {
   }
 
   /**
-   * Check if the first element is a raw content element
+   * Get all attributes of the first element as an object
    */
-  get isRawContent(): boolean | undefined {
+  attributes(): Record<string, string> {
     const firstElement = this.nodes.find(isElement);
-    return firstElement?.isRawContent;
+    if (!firstElement) return {};
+    return Object.fromEntries(firstElement.attributes);
   }
+
 
   /**
    * Add a class (using labels attribute)
@@ -749,6 +751,23 @@ export class Stml {
     }
     
     return this;
+  }
+
+  /**
+   * Get if the first element has raw content (! suffix)
+   */
+  get isRawContent(): boolean {
+    if (this.nodes.length === 0) return false;
+    const node = this.nodes[0];
+    if (!node) return false;
+    return isElement(node) && node.isRawContent === true;
+  }
+
+  /**
+   * Get access to the underlying node (for advanced use)
+   */
+  get node(): AnyStmlNode | undefined {
+    return this.nodes[0];
   }
 
   // Helper methods

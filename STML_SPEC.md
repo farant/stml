@@ -177,6 +177,7 @@ The `uuid` and `nid` attributes have special behavior when used as boolean attri
 - Each format operation generates new UUIDs for boolean attributes
 
 #### NanoID Generation
+
 ```stml
 <!-- Input STML -->
 <item nid>Content</item>
@@ -202,7 +203,135 @@ The `uuid` and `nid` attributes have special behavior when used as boolean attri
 
 Both work on any element including fragments
 
-### 7. CSS Selectors
+### 7. Capture Operators
+
+STML introduces capture operators that allow elements to restructure the document tree by "capturing" their siblings during parsing. This enables more flexible and expressive document structures.
+
+#### Forward Capture (`<tag (>`)
+
+Forward capture allows an element to capture the next N siblings as its children:
+
+```stml
+<!-- Single forward capture -->
+<div (>This text becomes a child of div
+
+<!-- Result in tree structure: -->
+<div>This text becomes a child of div</div>
+
+<!-- Multiple forward captures -->
+<ul (((>
+  <li>Item 1</li>
+  <li>Item 2</li>
+  <li>Item 3</li>
+<p>This is not captured</p>
+
+<!-- Result: ul contains all three li elements as children -->
+```
+
+Features:
+- `(` captures one sibling
+- `((` captures two siblings
+- `(((` captures three siblings, and so on
+- Comments are transparent and don't count as siblings
+- Capture happens during parsing, restructuring the tree
+
+#### Backward Capture (`<) tag>`)
+
+Backward capture allows an element to capture the previous N siblings as its children:
+
+```stml
+<h1>Title</h1>
+<p>Description</p>
+<) section>
+
+<!-- Result: section contains h1 and p as children -->
+<section>
+  <h1>Title</h1>
+  <p>Description</p>
+</section>
+
+<!-- Multiple backward captures -->
+Item 1
+Item 2
+Item 3
+<))) ul>
+
+<!-- Result: ul captures all three text nodes -->
+```
+
+Features:
+- `)` captures one previous sibling
+- `))` captures two previous siblings
+- `)))` captures three previous siblings, and so on
+- Maintains document order (captured elements stay in original order)
+
+#### Sandwich Capture (`<= tag =>`)
+
+Sandwich capture allows an element to capture both the previous and next sibling:
+
+```stml
+<header>Top</header>
+<= wrapper =>
+<footer>Bottom</footer>
+
+<!-- Result: wrapper contains both header and footer -->
+<wrapper>
+  <header>Top</header>
+  <footer>Bottom</footer>
+</wrapper>
+
+<!-- Multiple sandwich elements -->
+<a>1</a>
+<= w1 =>
+<= w2 =>
+<b>2</b>
+
+<!-- Result: w1 captures a and w2, w2 captures nothing, b remains separate -->
+```
+
+Features:
+- Captures exactly one previous and one next non-comment sibling
+- Useful for wrapping existing content without restructuring source
+
+#### Processing Rules
+
+1. **Left-to-right evaluation**: Operators are processed in document order
+2. **Comments are transparent**: Comments don't count as siblings for capture
+3. **Nested captures**: When captured elements contain capture operators, those nested operators may not execute (depending on context)
+4. **Tree structure**: Captures modify the actual tree structure, not just presentation
+
+#### Use Cases
+
+Capture operators are useful for:
+- Creating wrapper elements without nesting in source
+- Building lists from flat structures
+- Grouping related elements dynamically
+- Template-like structures where parent-child relationships are implicit
+
+### 8. Transclusion Tags
+
+Transclusion tags allow you to include content from other parts of the document using CSS selectors:
+
+```stml
+<!-- Basic transclusion -->
+<<#header>>     <!-- Include element with id="header" -->
+<<.sidebar>>    <!-- Include elements with labels="sidebar" -->
+<<nav>>         <!-- Include all nav elements -->
+
+<!-- Complex selectors -->
+<<article .featured>>           <!-- Featured articles -->
+<<.news[date="2024-01-15"]>>   <!-- Specific news items -->
+<<##abc123>>                    <!-- By UUID/NanoID prefix -->
+```
+
+Features:
+- Uses full CSS selector syntax
+- Can transclude single or multiple elements
+- Transclusions are references, not copies (changes to source affect transclusion)
+- Useful for content reuse and dynamic document assembly
+- Self-closing tags: `<<selector>>`
+
+### 9. CSS Selectors
 
 Full CSS selector support optimized for tree structures:
 
@@ -253,7 +382,7 @@ Features:
 - Ignores dashes in both UUIDs and NanoIDs
 - Treats 'O' and '0' as interchangeable for NanoID compatibility
 
-### 8. Fluent API
+### 10. Fluent API
 
 STML provides a jQuery-like fluent API for intuitive manipulation:
 
@@ -267,7 +396,7 @@ doc.find('book')
    .append('<rating>5</rating>');
 ```
 
-### 9. Enhanced Manipulation
+### 11. Enhanced Manipulation
 
 Built-in methods for common operations:
 
