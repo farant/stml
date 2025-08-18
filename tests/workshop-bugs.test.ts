@@ -37,14 +37,19 @@ test('workshop bug: adding task to lumber-rack with existing forward capture tas
   };
   
   // Set parent references
-  newTask.children[0].parent = newTask;
-  (newTask.children[0] as ElementNode).children[0].parent = newTask.children[0];
+  if (newTask.children[0]) {
+    newTask.children[0].parent = newTask;
+    const firstChild = newTask.children[0] as ElementNode;
+    if (firstChild.children[0]) {
+      firstChild.children[0].parent = newTask.children[0];
+    }
+  }
   
   lumberRack.children.push(newTask);
   newTask.parent = lumberRack;
   
   // Format back with preservation
-  const formatted = formatStml(doc.rootElement);
+  const formatted = formatStml(doc.rootElement!);
   
   // The bug: new task doesn't appear in formatted output
   expect(formatted).toContain('new-task');
@@ -58,7 +63,7 @@ test('workshop bug: forward capture formatting creates extra whitespace', () => 
   </task>`;
   
   const doc = parseStml(stml);
-  const formatted = formatStml(doc.rootElement);
+  const formatted = formatStml(doc.rootElement!);
   
   // The bug: formatted output has extra newlines between elements
   const lines = formatted.split('\n');
@@ -97,13 +102,18 @@ test('workshop bug: mixing forward capture and normal elements breaks formatting
     }]
   };
   
-  normalTask.children[0].parent = normalTask;
-  (normalTask.children[0] as ElementNode).children[0].parent = normalTask.children[0];
+  if (normalTask.children[0]) {
+    normalTask.children[0].parent = normalTask;
+    const firstChild = normalTask.children[0] as ElementNode;
+    if (firstChild.children[0]) {
+      firstChild.children[0].parent = normalTask.children[0];
+    }
+  }
   
   lumberRack.children.push(normalTask);
   normalTask.parent = lumberRack;
   
-  const formatted = formatStml(doc.rootElement);
+  const formatted = formatStml(doc.rootElement!);
   
   // Both tasks should appear correctly
   expect(formatted).toContain('forward-capture-task');

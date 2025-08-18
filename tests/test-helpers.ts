@@ -1,13 +1,13 @@
 import { describe, test, expect } from 'bun:test';
 import { parseStml, formatStml, formatXml, toStmlString } from '../src';
-import type { StmlDocument } from '../src/types';
+import type { DocumentNode } from '../src/types';
 
 export interface StmlTestCase {
   name: string;
   input: string;
   expected: {
     // AST validation - can be a function or partial object match
-    ast?: ((doc: StmlDocument) => void) | Partial<StmlDocument>;
+    ast?: ((doc: DocumentNode) => void) | Partial<DocumentNode>;
     // Exact round-trip preservation
     roundtrip?: string;
     // Formatted output with transformations
@@ -52,7 +52,7 @@ export function runStmlTestSuite(
             testCase.expected.ast(doc);
           } else {
             // Partial object matching
-            expect(doc).toMatchObject(testCase.expected.ast);
+            expect(doc).toMatchObject(testCase.expected.ast!);
           }
         });
       }
@@ -83,7 +83,7 @@ export function runStmlTestSuite(
           // STML always includes capture operators (they're part of the syntax)
           const output = formatStml(doc);
           
-          expect(output).toBe(testCase.expected.formatted);
+          expect(output).toBe(testCase.expected.formatted!);
         });
       }
       
@@ -93,7 +93,7 @@ export function runStmlTestSuite(
           const doc = parseStml(testCase.input);
           const output = formatXml(doc);
           
-          expect(output).toBe(testCase.expected.xml);
+          expect(output).toBe(testCase.expected.xml!);
         });
       }
     }
