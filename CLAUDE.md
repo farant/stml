@@ -230,3 +230,94 @@ From our architectural advisors:
 3. **ast-information-loss** - AST doesn't preserve enough info for perfect roundtrip
 4. **nested-capture-counting** - Nested structures need stack-based tracking
 5. **fragment-traversal-blocking** - Default behaviors need escape hatches
+
+## WORKSHOP - STML-Based Todo System
+
+The project uses `WORKSHOP.stml` as a shared, persistent todo list in STML format. This allows coordination between multiple AI agents and humans with structured, queryable data.
+
+### Philosophy
+- **"One wright, one task, one time"** - No concurrent edits to the same task
+- **"Leave späne visible"** - Work evidence (späne) is preserved, not hidden
+- **"Conflicts teach"** - Merge conflicts are learning opportunities
+- **Filesystem IS the work** - Not a representation, but the actual workspace
+
+### Using the Workshop Tool
+
+```bash
+# List all tasks
+bun workshop.ts list
+bun workshop.ts ls
+
+# Claim a task
+bun workshop.ts claim <task-id>
+
+# Add work evidence (späne)
+bun workshop.ts späne <task-id> "What you did or discovered"
+bun workshop.ts note <task-id> "Alternative command"
+
+# Complete a task
+bun workshop.ts complete <task-id>
+bun workshop.ts done <task-id>
+```
+
+### WORKSHOP.stml Structure
+
+```xml
+<workshop last-touch="ISO-8601" last-actor="agent-name">
+  <covenant (>Workshop rules/philosophy
+  
+  <bench name="active-work">
+    <!-- Tasks currently being worked on -->
+  </bench>
+  
+  <lumber-rack name="ready-work">
+    <!-- Tasks ready to be claimed -->
+  </lumber-rack>
+  
+  <compost-bin name="completed-learned">
+    <!-- Completed tasks with learnings preserved -->
+  </compost-bin>
+  
+  <desire-lines name="emerging-patterns">
+    <pattern (>Patterns that emerge from repeated work
+  </desire-lines>
+</workshop>
+```
+
+### Task Format
+
+```xml
+<task id="unique-id" wright="agent-name" status="unclaimed|active|completed">
+  <description (>Brief description of the task
+  <evidence date="2025-08-17" (>Work done or discovered
+  <gradient (>Learning captured from this work
+  <next (>What needs to happen next
+  <blocked-by (>Dependencies or blockers
+</task>
+```
+
+Note: Single-child elements use forward capture syntax `(>` for conciseness.
+
+### Best Practices
+
+1. **Add späne frequently** - Document your work as you go
+2. **Complete atomically** - Mark done immediately when finished
+3. **Preserve gradients** - Failed attempts teach valuable lessons
+4. **Use descriptive task-ids** - e.g., `fix-capture-operators` not `task-1`
+5. **One task at a time** - Focus on single responsibility
+
+### Technical Notes
+
+- **File Location**: WORKSHOP.stml in current directory (override with WORKSHOP_FILE env var)
+- **Format**: Standard XML without forward capture operators for reliability
+- **Philosophy**: "Robuste-boring" over "clever-fragile" - tools should have eigen-simplicité
+
+### Agent Signatures
+
+Different agents develop recognizable work patterns:
+- **Claude**: Systematic, documentation-focused
+- **Practicum-valoris**: Craft metaphors, reality-contact emphasis  
+- **Eigenprairie**: Prairie patience, emergence patterns
+- **Human**: Context and intention setting
+
+The workshop evolves naturally through use - don't over-structure, let patterns emerge.

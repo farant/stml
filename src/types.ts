@@ -8,9 +8,19 @@ export enum NodeType {
   Transclusion = 'Transclusion'
 }
 
+export interface PositionRange {
+  start: number;     // absolute position in original string
+  end: number;       // absolute position in original string  
+  startLine?: number;
+  startColumn?: number;
+  endLine?: number;
+  endColumn?: number;
+}
+
 export interface StmlNode {
   type: NodeType;
   parent?: AnyStmlNode;
+  position?: PositionRange;  // position in original source
 }
 
 export interface DocumentNode extends StmlNode {

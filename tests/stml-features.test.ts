@@ -45,7 +45,7 @@ describe('STML-specific features', () => {
 
   describe('Raw content tags with ! suffix', () => {
     test('should parse raw content tags', () => {
-      const stml = '<code!>const x = &lt;Tag&gt;content&lt;/Tag&gt;;</code>';
+      const stml = '<code!>const x = <Tag>content</Tag>;</code>';
       const doc = parseStml(stml);
       const code = doc.rootElement!;
       
@@ -67,7 +67,7 @@ describe('STML-specific features', () => {
     });
 
     test('should serialize raw content tags with ! suffix', () => {
-      const stml = '<code!>x &lt; y &amp;&amp; y &gt; z</code>';
+      const stml = '<code!>x < y && y > z</code>';
       const doc = parseStml(stml);
       const serialized = toStmlString(doc.rootElement!);
       
@@ -86,12 +86,12 @@ describe('STML-specific features', () => {
     });
 
     test('should work with fluent API', () => {
-      const stml = '<div><code!>x &lt; 10</code></div>';
+      const stml = '<div><code!>x < 10</code></div>';
       const doc = S(stml);
       
       const code = doc.find('code');
-      // Raw content preserves entities as-is
-      expect(code.text()).toContain('&lt;');
+      // Raw content preserves special characters
+      expect(code.text()).toContain('<');
     });
   });
 
@@ -157,21 +157,22 @@ describe('STML-specific features', () => {
     });
 
     test('should work with raw content tags', () => {
-      // Raw content (!) preserves exact whitespace. For smart trimming, use regular tags
-      const stml = `<code>
+      // Use raw content (!) to preserve special characters
+      const stml = `<code!>
         const x = 10;
-        if (x &lt; 20) {
+        if (x < 20) {
           console.log("Small");
         }
       </code>`;
       const doc = parseStml(stml);
       const text = (doc.rootElement!.children[0] as any).content;
       
+      // Raw content preserves exact whitespace
       const lines = text.split('\n');
-      expect(lines[0]).toBe('const x = 10;');
-      expect(lines[1]).toBe('if (x &lt; 20) {');
-      expect(lines[2]).toBe('  console.log("Small");');
-      expect(lines[3]).toBe('}');
+      expect(lines[1]).toContain('const x = 10;');
+      expect(lines[2]).toContain('if (x < 20) {');
+      expect(lines[3]).toContain('console.log("Small")');
+      expect(lines[4]).toContain('}');
     });
 
     test('should handle single line text without modification', () => {

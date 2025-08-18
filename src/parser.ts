@@ -16,8 +16,10 @@ export class StmlParser {
   private tokens: Token[];
   private position: number = 0;
   private preserveCaptureOperators: boolean = false;
+  private originalInput: string;
 
   constructor(input: string, options?: { preserveCaptureOperators?: boolean }) {
+    this.originalInput = input;
     const tokenizer = new Tokenizer(input);
     this.tokens = tokenizer.tokenize();
     this.preserveCaptureOperators = options?.preserveCaptureOperators ?? false;
@@ -54,7 +56,11 @@ export class StmlParser {
       attributes: openTag.attributes || new Map(),
       children: [],
       isFragment,
-      fragmentId: fragmentId || undefined
+      fragmentId: fragmentId || undefined,
+      position: {
+        start: openTag.position,
+        end: openTag.position  // Will be updated when we find close tag
+      }
     };
 
     if (!isFragment) {
@@ -96,6 +102,11 @@ export class StmlParser {
       );
     }
 
+    // Update element's end position
+    if (element.position && closeTag.endPosition) {
+      element.position.end = closeTag.endPosition;
+    }
+
     return element;
   }
 
@@ -106,7 +117,11 @@ export class StmlParser {
       tagName: openTag.value,
       attributes: openTag.attributes || new Map(),
       children: [],
-      isRawContent: true
+      isRawContent: true,
+      position: {
+        start: openTag.position,
+        end: openTag.position  // Will be updated when we find close tag
+      }
     };
 
     const [localName, prefix] = this.parseQName(openTag.value);
@@ -268,18 +283,34 @@ export class StmlParser {
       return null;
     }
 
-    return {
+    const textNode: TextNode = {
       type: NodeType.Text,
       content
     };
+    
+    if (token.position !== undefined && token.endPosition !== undefined) {
+      textNode.position = {
+        start: token.position,
+        end: token.endPosition
+      };
+    }
+    
+    return textNode;
   }
 
   private parseComment(): CommentNode {
     const token = this.expect(TokenType.Comment);
-    return {
+    const node: CommentNode = {
       type: NodeType.Comment,
       content: token.value
     };
+    if (token.position !== undefined && token.endPosition !== undefined) {
+      node.position = {
+        start: token.position,
+        end: token.endPosition
+      };
+    }
+    return node;
   }
 
 
@@ -300,19 +331,33 @@ export class StmlParser {
       data = token.value.substring(firstSpaceIndex + 1).trim();
     }
     
-    return {
+    const node: ProcessingInstructionNode = {
       type: NodeType.ProcessingInstruction,
       target,
       data
     };
+    if (token.position !== undefined && token.endPosition !== undefined) {
+      node.position = {
+        start: token.position,
+        end: token.endPosition
+      };
+    }
+    return node;
   }
 
   private parseDocType(): DocTypeNode {
     const token = this.expect(TokenType.DocType);
-    return {
+    const node: DocTypeNode = {
       type: NodeType.DocType,
       declaration: token.value
     };
+    if (token.position !== undefined && token.endPosition !== undefined) {
+      node.position = {
+        start: token.position,
+        end: token.endPosition
+      };
+    }
+    return node;
   }
 
   private parseQName(name: string): [string, string | undefined] {
@@ -363,10 +408,17 @@ export class StmlParser {
 
   private parseTransclusion(): TransclusionNode {
     const token = this.expect(TokenType.Transclusion);
-    return {
+    const node: TransclusionNode = {
       type: NodeType.Transclusion,
       selector: token.value
     };
+    if (token.position !== undefined && token.endPosition !== undefined) {
+      node.position = {
+        start: token.position,
+        end: token.endPosition
+      };
+    }
+    return node;
   }
 
   private parseForwardCaptureElement(): ElementNode {
@@ -383,7 +435,11 @@ export class StmlParser {
       children: [],
       isRawContent,
       captureDirection: 'forward',
-      captureCount: token.captureCount
+      captureCount: token.captureCount,
+      position: token.position !== undefined && token.endPosition !== undefined ? {
+        start: token.position,
+        end: token.endPosition
+      } : undefined
     } as ElementNode;
     
     // Only mark for post-processing if we're not preserving capture operators
@@ -409,7 +465,11 @@ export class StmlParser {
       attributes: token.attributes || new Map(),
       children: [],
       captureDirection: 'backward',
-      captureCount: token.captureCount
+      captureCount: token.captureCount,
+      position: token.position !== undefined && token.endPosition !== undefined ? {
+        start: token.position,
+        end: token.endPosition
+      } : undefined
     };
     
     // Only mark for post-processing if we're not preserving capture operators
@@ -434,7 +494,11 @@ export class StmlParser {
       tagName: token.value,
       attributes: token.attributes || new Map(),
       children: [],
-      captureDirection: 'sandwich'
+      captureDirection: 'sandwich',
+      position: token.position !== undefined && token.endPosition !== undefined ? {
+        start: token.position,
+        end: token.endPosition
+      } : undefined
     };
     
     // Only mark for post-processing if we're not preserving capture operators
@@ -456,6 +520,9 @@ export class StmlParser {
       type: NodeType.Document,
       children: []
     };
+    
+    // Attach original input for originalMarkup() utility
+    (document as any).__originalInput = this.originalInput;
 
     while (this.peek().type !== TokenType.EOF) {
       const node = this.parseNode();
@@ -474,8 +541,18 @@ export class StmlParser {
     // Apply capture operator post-processing only if we're not preserving them
     if (!this.preserveCaptureOperators) {
       const { processCaptureOperators } = require('./capture-parser');
-      const processedDocument = processCaptureOperators(document);
-      return processedDocument as DocumentNode;
+      const processedDocument = processCaptureOperators(document) as DocumentNode;
+      
+      // Update rootElement to point to the processed version
+      processedDocument.rootElement = undefined;
+      for (const node of processedDocument.children) {
+        if (node.type === NodeType.Element && !processedDocument.rootElement) {
+          processedDocument.rootElement = node as ElementNode;
+          break;
+        }
+      }
+      
+      return processedDocument;
     }
     
     return document;

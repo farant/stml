@@ -164,6 +164,8 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
         }
         
         // Create processed element with captured children
+        // IMPORTANT: We KEEP captureDirection/captureCount metadata
+        // so the formatter knows how to output the capture syntax
         const processedElement: ElementNode = {
           type: element.type,
           tagName: element.tagName,
@@ -172,7 +174,11 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
           parent: element.parent,
           isFragment: element.isFragment,
           fragmentId: element.fragmentId,
-          isRawContent: element.isRawContent
+          isRawContent: element.isRawContent,
+          namespace: element.namespace,
+          namespacePrefix: element.namespacePrefix,
+          captureDirection: element.captureDirection,
+          captureCount: element.captureCount
         };
         
         // Update parent refs for captured nodes
@@ -217,6 +223,10 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
           capturedNode.parent = element;
         }
         
+        // Keep capture metadata for formatter to use
+        // Only clear the internal processing marker
+        delete (element as any).__backwardCapture;
+        
         // Process the element
         const processedElement = processNodeWithCaptures(element);
         processedChildren.push(processedElement);
@@ -253,6 +263,7 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
         }
         
         // Process the element's existing children
+        // KEEP capture metadata for formatter
         const processedElement: ElementNode = {
           type: element.type,
           tagName: element.tagName,
@@ -261,7 +272,11 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
           parent: element.parent,
           isFragment: element.isFragment,
           fragmentId: element.fragmentId,
-          isRawContent: element.isRawContent
+          isRawContent: element.isRawContent,
+          namespace: element.namespace,
+          namespacePrefix: element.namespacePrefix,
+          captureDirection: element.captureDirection,
+          captureCount: element.captureCount
         };
         
         // Add captured nodes as children
@@ -282,6 +297,25 @@ function processNodeWithCaptures(node: AnyStmlNode, isTemp: boolean = false): An
     const processedChild = processNodeWithCaptures(child);
     processedChildren.push(processedChild);
     i++;
+  }
+  
+  // For Document nodes, we need to rebuild rootElement reference
+  if (node.type === NodeType.Document) {
+    const processedDoc = {
+      ...node,
+      children: processedChildren,
+      rootElement: undefined as ElementNode | undefined
+    };
+    
+    // Find new root element
+    for (const child of processedChildren) {
+      if (child.type === NodeType.Element) {
+        processedDoc.rootElement = child as ElementNode;
+        break;
+      }
+    }
+    
+    return processedDoc as AnyStmlNode;
   }
   
   return {

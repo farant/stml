@@ -5,15 +5,17 @@ describe('Capture Operators', () => {
   describe('Forward Capture', () => {
     test('basic single node capture', () => {
       const stml = `<div (><span>hello</span>`;
-      const doc = S(stml);
-      const html = doc.format();
+      // Parse and format as XML for clean output
+      const { parseStml, formatXml } = require('../src');
+      const doc = parseStml(stml);
+      const html = formatXml(doc);
       expect(html).toBe(`<div>\n  <span>hello</span>\n</div>`);
     });
 
     test('single text node capture', () => {
       const stml = `<div (>hello world`;
       const doc = S(stml);
-      const html = doc.toString();
+      const html = doc.formatXml();
       expect(html).toBe(`<div>hello world</div>`);
     });
 
@@ -30,16 +32,21 @@ until a tag appears
       expect(div?.text()).toContain('across multiple lines');
       expect(div?.text()).toContain('until a tag appears');
       expect(div?.children().length).toBe(1); // Only text node
-      expect(span?.parent()?.tagName).not.toBe('div'); // Span is not child of div
+      expect(span?.parent()?.tagName()).not.toBe('div'); // Span is not child of div
     });
 
     test('empty capture with immediate tag', () => {
       const stml = `<div (>
 <span>captured</span>`;
       const doc = S(stml);
-      const html = doc.format();
-      expect(html).toContain('<div>');
-      expect(html).toContain('<span>captured</span>');
+      // Parse and check structure, not formatted output
+      const div = doc.find('div').first();
+      const span = doc.find('span').first();
+      
+      // The span should be a child of div due to forward capture
+      expect(div?.find('span').length).toBe(1);
+      expect(span?.parent()?.tagName()).toBe('div');
+      expect(span?.text()).toBe('captured');
     });
 
     test('multiple parentheses capture multiple nodes', () => {

@@ -6,6 +6,22 @@ STML (Structured Text Markup Language) is a markup language that extends XML wit
 
 ## Key Differences from XML
 
+### No Character Entities
+
+STML does not use or support character entities like `&lt;`, `&gt;`, `&amp;`, etc. Instead:
+- Use raw content tags (`!` suffix) for literal special characters
+- Use fragments and transclusion for reusable special characters
+- This simplifies parsing and avoids entity escaping issues
+
+```stml
+<!-- Instead of entities -->
+<code!>if (x < 10 && y > 5) { }</code>
+
+<!-- For inline special characters, use fragments -->
+<#lt><char!><</char></#lt>
+<p>Compare x <<#lt>> y</p>
+```
+
 ### 1. Boolean Attributes
 
 STML supports boolean attributes that don't require explicit values. When an attribute appears without a value, it's automatically treated as `true`.
@@ -18,7 +34,7 @@ STML supports boolean attributes that don't require explicit values. When an att
 
 ### 2. Raw Content Tags (! Suffix)
 
-Tags with a `!` suffix treat their content as raw text, preserving all special characters without parsing nested tags. This replaces the need for CDATA sections.
+Tags with a `!` suffix treat their content as raw text, preserving all special characters without parsing nested tags. This replaces the need for CDATA sections and character entities.
 
 ```stml
 <code!>

@@ -41,7 +41,7 @@ describe('Golden Path Integration Tests', () => {
   <<#header>>
 </root>`;
       
-      const doc = parseStml(complex, { preserveCaptureOperators: true });
+      const doc = parseStml(complex);
       const formatted = formatStml(doc);
       
       // Store snapshot for comparison

@@ -21,7 +21,7 @@ describe('🏛️ Gradient Museum - Active Exhibits', () => {
   describe('Exhibit #1: Forward Capture with Raw Content', () => {
     test.skip('raw content forward capture needs special handling', () => {
       const input = '<script! (>console.log("hello");';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       const formatted = formatStml(doc);
       
       // EXPECTATION: Should preserve the captured content
@@ -48,7 +48,7 @@ describe('🏛️ Gradient Museum - Active Exhibits', () => {
   describe('Exhibit #2: Sandwich Capture with Multiple Elements', () => {
     test.skip('sandwich capture with multiple children needs proper handling', () => {
       const input = '<= parent =><child>text</child><child>more</child>';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       const formatted = formatStml(doc);
       
       // EXPECTATION: Both children indented under parent
@@ -72,7 +72,7 @@ describe('🏛️ Gradient Museum - Active Exhibits', () => {
   describe('Exhibit #3: Forward Capture Roundtrip with Raw Content', () => {
     test.skip('roundtrip forward capture with raw content', () => {
       const input = '<tag! (>raw content';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       // Check parsing worked
       expect(doc.rootElement?.captureDirection).toBe('forward');
@@ -105,7 +105,7 @@ describe('🎓 Gradient Museum - Graduated Exhibits', () => {
   describe('Graduate #1: Nested Forward Captures', () => {
     test('FIXED: nested forward captures now work correctly', () => {
       const input = '<outer (><inner (>text';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       const formatted = formatStml(doc);
       expect(formatted).toBe('<outer (>\n  <inner (>text');
       

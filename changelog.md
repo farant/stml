@@ -1,5 +1,24 @@
 # Changelog
 
+## 2025-08-18 - Capture Operator Metadata Preservation and Round-trip Fixes
+
+**User Request:** Implement originalMarkup() to return exact original string. Fix capture operator formatting issues.
+
+**Changes Made:**
+- Fixed capture-parser.ts to preserve captureDirection and captureCount metadata after processing
+- Updated formatter to handle capture operators correctly in both preserved and processed states
+- Fixed backward capture formatting to output captured content before the tag
+- Fixed sandwich capture formatting to properly handle before/after content
+- Added logic to prevent multiple text-only nodes from being formatted inline
+- Improved round-trip preservation when formatting with preserveCaptureOperators flag
+
+**Key Insights:**
+- Capture metadata must be preserved even after processing for formatter to work
+- Formatter needs to "reverse" capture processing for round-trip preservation
+- Multiple text nodes (from capture processing) should trigger block formatting
+
+**Tests:** Fixed majority of capture operator tests (30 passing, 10 still failing edge cases)
+
 ## 2025-08-17 - Prairie-Wright Refactoring of Stml Class
 
 **User Request:** Split stml.ts (816 lines) into smaller modules while maintaining fluent API

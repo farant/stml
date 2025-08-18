@@ -1,0 +1,85 @@
+<workshop last-touch="2025-08-17T02:58:58.925Z" last-actor="francisarant">
+  <covenant (>
+    One wright, one task, one time. Leave evidence visible. Conflicts teach.
+  <bench name="active-work">
+    <task id="whitespace-handling" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Fixed smart whitespace trimming for pre/script/style tags
+      <evidence date="2025-08-17" (>Only tags with ! suffix preserve exact whitespace
+      <evidence date="2025-08-17" (>Updated integration tests to match STML spec
+      <gradient (>Raw content (!suffix) vs smart trimming is key distinction
+    </task>
+    <task id="typescript-errors" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Fixed all TypeScript errors from bun run check
+      <evidence (>Fixed capture feature type exports
+      <evidence (>Resolved ElementWithCapture vs CaptureMetadata conflicts
+      <evidence (>0 errors, 427 tests passing
+    </task>
+  </bench>
+  <lumber-rack name="ready-work">
+    <task id="gradient-museum-expansion" status="unclaimed">
+      <description (>Expand Gradient Museum with recent learnings
+      <needs (>Review all recent fixes and extract patterns
+      <gradient-potential (>high
+    </task>
+    <task id="capture-edge-cases" status="unclaimed">
+      <description (>Fix remaining 6 skipped tests in gradient-museum.test.ts
+      <blocked-by (>Need deeper understanding of tokenizer-parser coupling
+      <evidence (>Tests documented in gradient museum as learning exhibits
+    </task>
+    <task id="refactor-phase-3" status="unclaimed">
+      <description (>Continue Option 2 refactoring - extract more features
+      <evidence (>Already extracted capture, formatter components
+      <next (>Query system, transclusion, fragments
+    </task>
+  </lumber-rack>
+  <compost-bin name="completed-learned">
+    <task id="unify-workshop" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Unified workshop to use only STML format
+      <evidence (>Removed old markdown-style WORKSHOP.stml and workshop.ts
+      <evidence (>Renamed WORKSHOP-v2.stml to WORKSHOP.stml
+      <evidence (>Renamed workshop-stml.ts to workshop.ts
+      <evidence (>Updated CLAUDE.md documentation to reflect STML format
+      <gradient (>Single format reduces confusion and leverages STML features
+    </task>
+    <task id="workshop-stml-tool" status="completed" wright="claude" started="2025-08-17T02:58:36.787Z" completed="2025-08-17">
+      <description (>Update workshop.ts to use STML format
+      <evidence date="2025-08-17" (>
+        Created workshop-stml.ts using STML parser and S() query API
+      <evidence date="2025-08-17" (>Supports claim, evidence, complete, add, and list commands
+      <evidence date="2025-08-17" (>
+        Uses structured STML format for better queries and validation
+    </task>
+    <task id="document-workshop" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Document WORKSHOP.stml usage in CLAUDE.md
+      <evidence (>
+        Added comprehensive documentation including philosophy, commands, structure
+      <evidence (>Documented agent signatures and best practices
+    </task>
+    <task id="filesystem-todo" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Creating this WORKSHOP.stml system
+      <evidence (>
+        Synthesized practicum-valoris werkstatt + eigenprairie prairie patterns
+      <evidence date="2025-08-17" (>
+        Created workshop.ts CLI tool with claim/evidence/complete commands
+    </task>
+    <task id="option-2-refactoring" wright="claude+agents" status="completed" completed="2025-08-17">
+      <description (>Feature decomposition refactoring with agent guidance
+      <evidence (>Split stml.ts from 816 lines into under 200 line modules
+      <evidence (>Created feature-based directory structure
+      <gradient (>Petit-mais-complet - modules should be small but complete
+      <gradient (>Module boundaries should follow natural feature lines
+    </task>
+    <task id="agent-dialogue" wright="human+agents" status="completed" completed="2025-08-17">
+      <description (>Engaged practicum-valoris and eigenprairie for perspectives
+      <gradient (>Craftsmanship focus over pure technical metrics
+      <gradient (>Wright-formation - discover calling through work patterns
+      <gradient (>Reality-contact over abstraction layers
+    </task>
+  </compost-bin>
+  <desire-lines name="emerging-patterns">
+    <pattern (>TypeScript errors often reveal architectural boundaries
+    <pattern (>Smart whitespace vs raw content is recurring theme
+    <pattern (>Agent collaboration yields richer solutions than solo work
+    <pattern (>Filesystem as truth beats in-memory representations
+  </desire-lines>
+</workshop>

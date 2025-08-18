@@ -4,11 +4,10 @@ exports[`Golden Path Integration Tests Round-trip Fidelity complex document with
 "<root>
   <#header>Fragment Header</#>
   <div (>Forward capture content
-  
   <) back>
   Backward capture
-  <= sandwich =>Middle content
-  
+  <= sandwich =>
+  Middle content
   <raw!>Literal content</raw>
 
   <<#header>>

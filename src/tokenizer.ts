@@ -18,9 +18,12 @@ export enum TokenType {
 export interface Token {
   type: TokenType;
   value: string;
-  position: number;
+  position: number;     // start position in original string
+  endPosition?: number;  // end position in original string
   line: number;
   column: number;
+  endLine?: number;      // end line number
+  endColumn?: number;    // end column number
   attributes?: Map<string, string>;
   captureCount?: number;  // Number of parens for forward/backward capture
 }
@@ -35,6 +38,22 @@ export class Tokenizer {
 
   constructor(input: string) {
     this.input = input;
+  }
+
+  private createToken(type: TokenType, value: string, start: number, startLine: number, startColumn: number, attributes?: Map<string, string>, captureCount?: number): Token {
+    const token: Token = {
+      type,
+      value,
+      position: start,
+      endPosition: this.position,
+      line: startLine,
+      column: startColumn,
+      endLine: this.line,
+      endColumn: this.column
+    };
+    if (attributes) token.attributes = attributes;
+    if (captureCount) token.captureCount = captureCount;
+    return token;
   }
 
   private peek(offset: number = 0): string {
@@ -213,8 +232,11 @@ export class Tokenizer {
       type: TokenType.DocType,
       value: value.slice(0, -1).trim(),
       position: start,
+      endPosition: this.position,
       line: startLine,
-      column: startColumn
+      column: startColumn,
+      endLine: this.line,
+      endColumn: this.column
     };
   }
 
@@ -234,13 +256,13 @@ export class Tokenizer {
       selector += this.consume();
     }
     
-    return {
-      type: TokenType.Transclusion,
-      value: selector.trim(),
-      position: start,
-      line: startLine,
-      column: startColumn
-    };
+    return this.createToken(
+      TokenType.Transclusion,
+      selector.trim(),
+      start,
+      startLine,
+      startColumn
+    );
   }
 
   private parseTag(): Token {
@@ -262,13 +284,13 @@ export class Tokenizer {
       }
       this.consume(2); // Consume '=>'
       
-      return {
-        type: TokenType.SandwichTag,
-        value: name,
-        position: start,
-        line: startLine,
-        column: startColumn
-      };
+      return this.createToken(
+        TokenType.SandwichTag,
+        name,
+        start,
+        startLine,
+        startColumn
+      );
     }
     
     // Check for backward capture <) tag >
@@ -288,14 +310,15 @@ export class Tokenizer {
       }
       this.consume();
       
-      return {
-        type: TokenType.BackwardCaptureTag,
-        value: name,
-        captureCount,
-        position: start,
-        line: startLine,
-        column: startColumn
-      };
+      return this.createToken(
+        TokenType.BackwardCaptureTag,
+        name,
+        start,
+        startLine,
+        startColumn,
+        undefined,
+        captureCount
+      );
     }
     
     if (this.peek() === '/') {
@@ -311,13 +334,13 @@ export class Tokenizer {
         }
         this.consume();
         
-        return {
-          type: TokenType.CloseTag,
-          value: '#',
-          position: start,
-          line: startLine,
-          column: startColumn
-        };
+        return this.createToken(
+          TokenType.CloseTag,
+          '#',
+          start,
+          startLine,
+          startColumn
+        );
       }
       
       const name = this.parseName();
@@ -331,13 +354,13 @@ export class Tokenizer {
       }
       this.consume();
       
-      return {
-        type: TokenType.CloseTag,
-        value: name,
-        position: start,
-        line: startLine,
-        column: startColumn
-      };
+      return this.createToken(
+        TokenType.CloseTag,
+        name,
+        start,
+        startLine,
+        startColumn
+      );
     }
     
     // Check for fragment tag <#> or <#id>
@@ -357,14 +380,14 @@ export class Tokenizer {
       
       if (this.peek() === '/' && this.peek(1) === '>') {
         this.consume(2);
-        return {
-          type: TokenType.SelfClosingTag,
-          value: '#' + fragmentId,
-          position: start,
-          line: startLine,
-          column: startColumn,
+        return this.createToken(
+          TokenType.SelfClosingTag,
+          '#' + fragmentId,
+          start,
+          startLine,
+          startColumn,
           attributes
-        };
+        );
       }
       
       if (this.peek() !== '>') {
@@ -372,14 +395,14 @@ export class Tokenizer {
       }
       this.consume();
       
-      return {
-        type: TokenType.OpenTag,
-        value: '#' + fragmentId,
-        position: start,
-        line: startLine,
-        column: startColumn,
+      return this.createToken(
+        TokenType.OpenTag,
+        '#' + fragmentId,
+        start,
+        startLine,
+        startColumn,
         attributes
-      };
+      );
     }
     
     const name = this.parseName();
@@ -414,14 +437,14 @@ export class Tokenizer {
     // Check for self-closing tag
     if (captureCount === 0 && this.peek() === '/' && this.peek(1) === '>') {
       this.consume(2);
-      return {
-        type: TokenType.SelfClosingTag,
-        value: name + (isRawContent ? '!' : ''),
-        position: start,
-        line: startLine,
-        column: startColumn,
+      return this.createToken(
+        TokenType.SelfClosingTag,
+        name + (isRawContent ? '!' : ''),
+        start,
+        startLine,
+        startColumn,
         attributes
-      };
+      );
     }
     
     if (this.peek() !== '>') {
@@ -523,38 +546,39 @@ export class Tokenizer {
           }
         }
         
-        return {
-          type: TokenType.RawOpenTag,
-          value: name,
-          position: start,
-          line: startLine,
-          column: startColumn,
+        const token = this.createToken(
+          TokenType.RawOpenTag,
+          name,
+          start,
+          startLine,
+          startColumn,
           attributes,
-          capturedContent: capturedLines.join('\n'),
           captureCount
-        } as any;
+        );
+        (token as any).capturedContent = capturedLines.join('\n');
+        return token;
       }
       
       // Regular forward capture tag (non-raw)
-      return {
-        type: TokenType.ForwardCaptureTag,
-        value: name,
-        captureCount,
-        position: start,
-        line: startLine,
-        column: startColumn,
-        attributes
-      };
+      return this.createToken(
+        TokenType.ForwardCaptureTag,
+        name,
+        start,
+        startLine,
+        startColumn,
+        attributes,
+        captureCount
+      );
     }
     
-    return {
-      type: isRawContent ? TokenType.RawOpenTag : TokenType.OpenTag,
-      value: name,
-      position: start,
-      line: startLine,
-      column: startColumn,
+    return this.createToken(
+      isRawContent ? TokenType.RawOpenTag : TokenType.OpenTag,
+      name,
+      start,
+      startLine,
+      startColumn,
       attributes
-    };
+    );
   }
 
   private parseText(): Token {
@@ -564,13 +588,13 @@ export class Tokenizer {
     
     const text = this.consumeWhile(char => char !== '<');
     
-    return {
-      type: TokenType.Text,
-      value: text,
-      position: start,
-      line: startLine,
-      column: startColumn
-    };
+    return this.createToken(
+      TokenType.Text,
+      text,
+      start,
+      startLine,
+      startColumn
+    );
   }
 
   private parseRawContent(tagName: string): Token {
@@ -600,13 +624,13 @@ export class Tokenizer {
       }
     }
     
-    return {
-      type: TokenType.Text,
-      value: content,
-      position: start,
-      line: startLine,
-      column: startColumn
-    };
+    return this.createToken(
+      TokenType.Text,
+      content,
+      start,
+      startLine,
+      startColumn
+    );
   }
 
   public nextToken(): Token {
@@ -629,13 +653,13 @@ export class Tokenizer {
     // Don't skip whitespace here - preserve it for text content
     
     if (this.position >= this.input.length) {
-      return {
-        type: TokenType.EOF,
-        value: '',
-        position: this.position,
-        line: this.line,
-        column: this.column
-      };
+      return this.createToken(
+        TokenType.EOF,
+        '',
+        this.position,
+        this.line,
+        this.column
+      );
     }
     
     if (this.peek() === '<') {

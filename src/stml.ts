@@ -90,6 +90,13 @@ export class Stml {
   }
 
   /**
+   * Get all nodes (accessor for compatibility)
+   */
+  getNodes(): AnyStmlNode[] {
+    return [...this.nodes];
+  }
+
+  /**
    * Find elements matching a CSS selector
    */
   find(selector: string): Stml {
@@ -590,11 +597,18 @@ export class Stml {
   }
 
   /**
-   * Format as pretty-printed STML
+   * Format as pretty-printed STML (alias for format)
    */
   format(options?: Partial<import('./formatter').FormatOptions>): string {
     const { formatStml } = require('./formatter');
     return this.nodes.map(node => formatStml(node, options)).join('\n');
+  }
+
+  /**
+   * Format as pretty-printed STML
+   */
+  formatStml(options?: Partial<import('./formatter').FormatOptions>): string {
+    return this.format(options);
   }
 
   /**
@@ -603,6 +617,18 @@ export class Stml {
   formatXml(options?: Partial<import('./formatter').FormatOptions>): string {
     const { formatXml } = require('./formatter');
     return this.nodes.map(node => formatXml(node, options)).join('\n');
+  }
+
+  /**
+   * Get the original markup for the selected nodes
+   */
+  originalMarkup(): string | undefined {
+    const { originalMarkup } = require('./utils');
+    if (this.nodes.length === 0) return undefined;
+    
+    // For multiple nodes, concatenate their original markup
+    const markups = this.nodes.map(node => originalMarkup(node)).filter(m => m !== undefined);
+    return markups.length > 0 ? markups.join('') : undefined;
   }
 
   /**

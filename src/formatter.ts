@@ -13,6 +13,8 @@ export interface FormatOptions {
   sortAttributes?: boolean;  // Sort attributes alphabetically
   indentAttributes?: boolean;  // Put each attribute on new line if many
   attributeIndent?: number | string;  // Additional indent for attributes
+  preserveCaptureOperators?: boolean;  // Keep capture operators as-is (don't auto-convert)
+  autoForwardCapture?: boolean;  // Auto-convert single-child to forward capture (default true)
 }
 
 export const DEFAULT_FORMAT_OPTIONS: FormatOptions = {
@@ -23,6 +25,8 @@ export const DEFAULT_FORMAT_OPTIONS: FormatOptions = {
   compactSelfClosing: false,
   sortAttributes: false,
   indentAttributes: false,
+  preserveCaptureOperators: false,
+  autoForwardCapture: false,  // Don't auto-convert to capture operators by default
 };
 
 export class StmlFormatter {
@@ -110,7 +114,8 @@ export class StmlFormatter {
       
       // Check if this is a capture element that will consume the next sibling(s)
       // But only if we're not already inside a capture context
-      if (!skipCaptureLogic && child?.type === NodeType.Element) {
+      // AND only if we're NOT preserving capture operators (when preserving, they're just markers)
+      if (!skipCaptureLogic && !this.options.preserveCaptureOperators && child?.type === NodeType.Element) {
         const element = child as ElementNode;
         if ((element.captureDirection === 'forward' || element.captureDirection === 'sandwich') && 
             element.children.length === 0) {
@@ -205,30 +210,15 @@ export class StmlFormatter {
     const needsExtraLine = previousNode && this.isSpecialElement(previousNode);
     const elementPrefix = needsExtraLine ? this.options.newline : '';
     
-    // Handle capture operators ONLY in STML mode
-    // XML mode should never show capture syntax
-    if (this.options.mode === 'stml' && node.captureDirection && node.captureDirection !== 'none') {
-      // Only show capture syntax if the structure indicates preserveCaptureOperators mode:
-      // - Backward captures: always have no children, but only show if no backward flag
-      // - Forward/sandwich: have no children but have siblings to capture
-      
-      // Check for processed backward capture (has __backwardCapture flag cleared)
-      if (node.captureDirection === 'backward' && 
-          node.children.length === 0 && 
-          !(node as any).__backwardCapture) {
-        // This is preserved mode (no processing flag)
+    // Handle capture operators
+    // In STML mode: always preserve capture operators if they exist
+    // In XML mode: never show capture operators
+    if (node.captureDirection && node.captureDirection !== 'none') {
+      if (this.options.mode === 'stml') {
+        // STML always preserves capture operator syntax
         return this.formatCaptureElement(node, depth, previousNode, nextNode);
       }
-      
-      // Forward/sandwich in preserved mode: content is sibling, not child
-      if ((node.captureDirection === 'forward' || node.captureDirection === 'sandwich') && 
-          node.children.length === 0) {
-        // Always format as capture operator when preserveCaptureOperators is true
-        // This handles both empty captures and captures with siblings
-        return this.formatCaptureElement(node, depth, previousNode, nextNode);
-      }
-      
-      // Otherwise fall through to regular element formatting
+      // XML mode continues to regular element formatting
     }
     
     // Build tag name
@@ -246,6 +236,43 @@ export class StmlFormatter {
     if (node.children.length === 0) {
       const space = this.options.compactSelfClosing ? '' : ' ';
       return `${elementPrefix}${indent}<${openTag}${attrs}${space}/>`;
+    }
+    
+    // In STML mode, auto-convert single-child elements to forward capture
+    // This makes output more concise (only if autoForwardCapture is enabled)
+    // Don't do this if the element already has a capture direction
+    if (this.options.mode === 'stml' && 
+        this.options.autoForwardCapture && 
+        !node.captureDirection &&
+        node.children.length === 1) {
+      const child = node.children[0];
+      
+      // Format as forward capture
+      const captureOp = '(';
+      
+      // Check if child is simple enough for inline capture
+      if (child && child.type === NodeType.Text) {
+        const text = (child as TextNode).content;
+        // If text is short and single-line, put it inline
+        if (!text.includes('\n') && text.length < 60) {
+          return `${elementPrefix}${indent}<${openTag}${attrs} ${captureOp}>${text}`;
+        }
+      }
+      
+      // For complex children or multi-line text, put on next line
+      if (!child) {
+        return `${elementPrefix}${indent}<${openTag}${attrs} ${captureOp}>`;
+      }
+      const childFormatted = this.formatNode(child, depth + 1);
+      const childIndent = this.indentString.repeat(depth + 1);
+      
+      // If child is already indented (element), don't add extra indent
+      if (childFormatted.startsWith(childIndent)) {
+        return `${elementPrefix}${indent}<${openTag}${attrs} ${captureOp}>${this.options.newline}${childFormatted}`;
+      } else {
+        // For text nodes, add indent
+        return `${elementPrefix}${indent}<${openTag}${attrs} ${captureOp}>${this.options.newline}${childIndent}${childFormatted}`;
+      }
     }
     
     // Check if content is simple (text only, fits on one line)
@@ -272,18 +299,23 @@ export class StmlFormatter {
       case 'forward': {
         const captureOp = '('.repeat(captureCount);
         
-        // Check if content is in children or next sibling (for preserveCaptureOperators mode)
+        // Check if content is in children or next siblings (for preserveCaptureOperators mode)
         let contentToCapture: AnyStmlNode[] = [];
         
         if (node.children.length === 0) {
-          // Look for next sibling when preserveCaptureOperators is true
+          // Look for next siblings when preserveCaptureOperators is true
           const parent = node.parent;
           if (parent && 'children' in parent) {
             const nodeIndex = parent.children.indexOf(node);
-            if (nodeIndex >= 0 && nodeIndex < parent.children.length - 1) {
-              const nextSibling = parent.children[nodeIndex + 1];
-              if (nextSibling) {
-                contentToCapture = [nextSibling];
+            if (nodeIndex >= 0) {
+              // Collect up to captureCount siblings
+              let collected = 0;
+              for (let i = nodeIndex + 1; i < parent.children.length && collected < captureCount; i++) {
+                const sibling = parent.children[i];
+                if (sibling) {
+                  contentToCapture.push(sibling);
+                  collected++;
+                }
               }
             }
           }
@@ -306,13 +338,15 @@ export class StmlFormatter {
         const firstContent = contentToCapture[0];
         if (firstContent?.type === NodeType.Text) {
           const textContent = (firstContent as TextNode).content;
-          // Calculate full line length: indent + < + tagName + attrs + space + captureOp + > + textContent
-          const fullLine = `${indent}<${tagName}${attrs} ${captureOp}>${textContent}`;
+          // Trim trailing whitespace for inline text (it's usually just indentation before next element)
+          const trimmedContent = textContent.trimEnd();
+          // Calculate full line length: indent + < + tagName + attrs + space + captureOp + > + trimmedContent
+          const fullLine = `${indent}<${tagName}${attrs} ${captureOp}>${trimmedContent}`;
           const lineLength = fullLine.length;
           
           // Put text on same line if it fits within 70 chars
           if (lineLength <= 70) {
-            const content = node.isRawContent ? textContent : escapeStml(textContent);
+            const content = node.isRawContent ? trimmedContent : escapeStml(trimmedContent);
             return `${indent}<${tagName}${attrs} ${captureOp}>${content}`;
           }
         }
@@ -324,45 +358,86 @@ export class StmlFormatter {
       
       case 'backward': {
         const captureOp = ')'.repeat(captureCount);
+        
+        // If the backward element has children (from processing),
+        // we need to output them BEFORE the tag for round-trip
+        if (node.children.length > 0) {
+          // Get the content that was captured
+          const capturedContent = this.formatCapturedContent(node.children, depth);
+          
+          // Check if content is simple text that fits on same line
+          if (node.children.length === 1 && node.children[0]?.type === NodeType.Text) {
+            const textContent = (node.children[0] as TextNode).content;
+            // Put on same line if short enough
+            const fullLine = `${indent}${textContent}<${captureOp} ${tagName}${attrs}>`;
+            if (fullLine.length <= 70) {
+              const content = node.isRawContent ? textContent : escapeStml(textContent);
+              return `${indent}${content}<${captureOp} ${tagName}${attrs}>`;
+            }
+          }
+          
+          // Multi-line: output content first, then tag
+          return `${capturedContent}${this.options.newline}${indent}<${captureOp} ${tagName}${attrs}>`;
+        }
+        
+        // No children - just output the tag
         return `${indent}<${captureOp} ${tagName}${attrs}>`;
       }
       
       case 'sandwich': {
-        // Check if content is in children or next sibling
-        let contentToCapture: AnyStmlNode[] = [];
+        // Sandwich captures one before and one after
+        // After processing, children[0] is 'before', children[1+] are 'after'
         
         if (node.children.length === 0) {
-          // Look for next sibling when preserveCaptureOperators is true
-          const parent = node.parent;
-          if (parent && 'children' in parent) {
-            const nodeIndex = parent.children.indexOf(node);
-            if (nodeIndex >= 0 && nodeIndex < parent.children.length - 1) {
-              const nextSibling = parent.children[nodeIndex + 1];
-              if (nextSibling) {
-                contentToCapture = [nextSibling];
-              }
-            }
-          }
-        } else {
-          contentToCapture = node.children;
-        }
-        
-        if (contentToCapture.length === 0) {
+          // No children - just output the empty sandwich
           return `${indent}<= ${tagName}${attrs} =>`;
         }
         
-        // Check if content is simple text
-        const isSimpleText = contentToCapture.length === 1 && 
-                           contentToCapture[0]?.type === NodeType.Text;
-        
-        if (isSimpleText) {
-          const textContent = (contentToCapture[0] as TextNode).content;
-          const content = node.isRawContent ? textContent : escapeStml(textContent);
-          return `${indent}<= ${tagName}${attrs} =>${content}`;
+        if (node.children.length === 1) {
+          // Only one child - in the syntax <= tag =>text, the text is AFTER the =>
+          // So a single child should be treated as 'after' content
+          const after = node.children[0];
+          if (after?.type === NodeType.Text) {
+            // Trim trailing whitespace for inline text
+            const trimmedContent = after.content.trimEnd();
+            const content = node.isRawContent ? trimmedContent : escapeStml(trimmedContent);
+            // Check line length
+            const fullLine = `${indent}<= ${tagName}${attrs} =>${content}`;
+            if (fullLine.length <= 70) {
+              return fullLine;
+            }
+          }
+          // Complex or long - format on multiple lines
+          const afterFormatted = this.formatNode(after!, depth);
+          return `${indent}<= ${tagName}${attrs} =>${this.options.newline}${afterFormatted}`;
         }
         
-        const children = this.formatCapturedContent(contentToCapture, depth + 1);
-        return `${indent}<= ${tagName}${attrs} =>${this.options.newline}${children}`;
+        // Multiple children: first is 'before', rest are 'after'
+        const before = node.children[0];
+        const after = node.children.slice(1);
+        
+        // Try to format inline if content is simple enough
+        if (node.children.length === 2) {
+          // Check if both children are simple enough for inline
+          const beforeSimple = this.isSimpleNode(before!);
+          const afterSimple = after.length === 1 && this.isSimpleNode(after[0]!);
+          
+          if (beforeSimple && afterSimple) {
+            const beforeFormatted = this.formatNode(before!, 0);
+            const afterFormatted = this.formatNode(after[0]!, 0);
+            const fullLine = `${indent}${beforeFormatted}<= ${tagName}${attrs} =>${afterFormatted}`;
+            
+            // Check if it fits on one line
+            if (fullLine.length <= 100) {
+              return fullLine;
+            }
+          }
+        }
+        
+        // Format on multiple lines
+        const beforeFormatted = this.formatNode(before!, depth);
+        const afterFormatted = after.map(a => this.formatNode(a, depth)).join(this.options.newline);
+        return `${beforeFormatted}${this.options.newline}${indent}<= ${tagName}${attrs} =>${this.options.newline}${afterFormatted}`;
       }
       
       default:
@@ -499,6 +574,26 @@ export class StmlFormatter {
     return inline.length > this.options.maxLineLength;
   }
 
+  private isSimpleNode(node: AnyStmlNode): boolean {
+    // Check if a node is simple enough to inline
+    if (node.type === NodeType.Text) {
+      const text = (node as TextNode).content;
+      return !text.includes('\n') && text.length < 50;
+    }
+    
+    if (node.type === NodeType.Element) {
+      const elem = node as ElementNode;
+      // Simple if it has no children or only simple text content
+      if (elem.children.length === 0) return true;
+      if (elem.children.length === 1 && elem.children[0]?.type === NodeType.Text) {
+        const text = (elem.children[0] as TextNode).content;
+        return !text.includes('\n') && text.length < 30;
+      }
+    }
+    
+    return false;
+  }
+  
   private isSimpleContent(node: ElementNode): boolean {
     // Check if content is simple enough to inline
     if (node.children.length === 0) return true;
@@ -528,6 +623,12 @@ export class StmlFormatter {
     // Common inline elements that should stay on same line with text
     const inlineElements = new Set(['em', 'strong', 'b', 'i', 'u', 'span', 'a', 
                                     'code', 'sub', 'sup', 'mark', 'small']);
+    
+    // Multiple text-only children should NOT be inline (likely from capture processing)
+    const textOnlyCount = node.children.filter(c => c.type === NodeType.Text).length;
+    if (textOnlyCount > 1 && node.children.length === textOnlyCount) {
+      return false; // Multiple text nodes = block formatting
+    }
     
     // Check if all children are either text or inline elements
     for (const child of node.children) {

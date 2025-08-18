@@ -18,6 +18,38 @@ export function isDocument(node: AnyStmlNode): node is DocumentNode {
   return node.type === NodeType.Document;
 }
 
+/**
+ * Returns the exact original markup for a node from the source string.
+ * Requires that the node was parsed with position tracking enabled.
+ * 
+ * @param node - The STML node to get original markup for
+ * @param originalInput - Optional: the original input string. If not provided,
+ *                        will try to find it from the document node
+ * @returns The exact original markup string, or undefined if position info is missing
+ */
+export function originalMarkup(node: AnyStmlNode, originalInput?: string): string | undefined {
+  if (!node.position || node.position.start === undefined || node.position.end === undefined) {
+    return undefined;
+  }
+  
+  // If no input provided, try to find it from the document
+  if (!originalInput) {
+    // Walk up to find document node
+    let current: AnyStmlNode | undefined = node;
+    while (current && current.type !== NodeType.Document) {
+      current = current.parent;
+    }
+    
+    if (current && (current as any).__originalInput) {
+      originalInput = (current as any).__originalInput;
+    } else {
+      return undefined;
+    }
+  }
+  
+  return originalInput ? originalInput.substring(node.position.start, node.position.end) : undefined;
+}
+
 export function getElementsByTagName(node: AnyStmlNode, tagName: string): ElementNode[] {
   const results: ElementNode[] = [];
   
@@ -328,21 +360,15 @@ function serializeNode(node: AnyStmlNode, indent: number, mode: 'stml' | 'xml'):
 }
 
 export function escapeStml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  // STML no longer uses character entities
+  // Raw content tags (!) and transclusion handle special characters
+  return text;
 }
 
 export function unescapeStml(text: string): string {
-  return text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&');
+  // STML no longer uses character entities
+  // Raw content tags (!) and transclusion handle special characters
+  return text;
 }
 
 /**

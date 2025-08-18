@@ -6,7 +6,7 @@ describe('Capture Operator Round-tripping', () => {
   describe('Forward capture', () => {
     test('single forward capture', () => {
       const input = '<div (>content';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       // Check that capture info is preserved
       expect(doc.rootElement?.captureDirection).toBe('forward');
@@ -19,7 +19,7 @@ describe('Capture Operator Round-tripping', () => {
     
     test('multiple forward capture', () => {
       const input = '<div (((>content';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('forward');
       expect(doc.rootElement?.captureCount).toBe(3);
@@ -31,7 +31,7 @@ describe('Capture Operator Round-tripping', () => {
     test.skip('forward capture with raw content', () => {
       // TODO: This requires tokenizer changes to properly preserve raw content with capture
       const input = '<tag! (>raw content';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('forward');
       expect(doc.rootElement?.isRawContent).toBe(true);
@@ -44,7 +44,7 @@ describe('Capture Operator Round-tripping', () => {
   describe('Backward capture', () => {
     test('single backward capture', () => {
       const input = '<) div>';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('backward');
       expect(doc.rootElement?.captureCount).toBe(1);
@@ -55,7 +55,7 @@ describe('Capture Operator Round-tripping', () => {
     
     test('multiple backward capture', () => {
       const input = '<))) div>';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('backward');
       expect(doc.rootElement?.captureCount).toBe(3);
@@ -68,7 +68,7 @@ describe('Capture Operator Round-tripping', () => {
   describe('Sandwich capture', () => {
     test('sandwich capture with content', () => {
       const input = '<= div =>content';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('sandwich');
       
@@ -78,7 +78,7 @@ describe('Capture Operator Round-tripping', () => {
     
     test('empty sandwich capture', () => {
       const input = '<= div =>';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       expect(doc.rootElement?.captureDirection).toBe('sandwich');
       
@@ -90,7 +90,7 @@ describe('Capture Operator Round-tripping', () => {
   describe('Nested captures', () => {
     test('forward capture inside parent', () => {
       const input = '<parent><child (>sibling</parent>';
-      const doc = parseStml(input, { preserveCaptureOperators: true });
+      const doc = parseStml(input);
       
       // After processing, structure changes but capture info should be preserved
       const child = doc.rootElement?.children.find(

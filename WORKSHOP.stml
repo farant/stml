@@ -1,0 +1,43 @@
+<workshop last-touch="2025-08-17T03:53:20.368Z" last-actor="francisarant">
+  <covenant (>
+    One wright, one task, one time. Leave evidence visible. Conflicts teach.
+  <bench name="active-work" />
+  <lumber-rack name="ready-work">
+    <task id="gradient-museum-expansion" status="unclaimed">
+      <description (>Expand Gradient Museum with recent learnings
+      <needs (>Review all recent fixes and extract patterns
+      <gradient-potential (>high
+    </task>
+    <task id="capture-edge-cases" status="unclaimed">
+      <description (>Fix remaining 6 skipped tests in gradient-museum.test.ts
+      <blocked-by (>Need deeper understanding of tokenizer-parser coupling
+      <evidence (>Tests documented in gradient museum as learning exhibits
+    </task>
+    <task id="refactor-phase-3" status="unclaimed">
+      <description (>Continue Option 2 refactoring - extract more features
+      <evidence (>Already extracted capture, formatter components
+      <next (>Query system, transclusion, fragments
+    </task>
+    <task id="manual-test" status="unclaimed" (>
+      <description (>Manual test task
+    <task id="workshop-fixed" status="unclaimed" (>
+      <description (>Finally fixed the workshop file path issue
+  </lumber-rack>
+  <compost-bin name="completed-learned" (>
+    <task id="workshop-formatting" wright="claude" status="completed" completed="2025-08-17">
+      <description (>Fixed workshop.ts formatting issues
+      <evidence (>Removed forward capture complexity from WORKSHOP.stml
+      <evidence (>Disabled auto-forward-capture in workshop.ts using XML mode
+      <evidence (>Adopted agent advice: simple > clever for tools
+      <gradient (>Forward capture in programmatic AST manipulation is complex
+      <gradient (>
+        Tools should have eigen-simplicité - right simplicity for purpose
+    </task>
+  <desire-lines name="emerging-patterns">
+    <pattern (>TypeScript errors often reveal architectural boundaries
+    <pattern (>Smart whitespace vs raw content is recurring theme
+    <pattern (>Agent collaboration yields richer solutions than solo work
+    <pattern (>Filesystem as truth beats in-memory representations
+    <pattern (>Workshop files want robuste-boring not clever-fragile
+  </desire-lines>
+</workshop>

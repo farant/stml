@@ -3,42 +3,44 @@ import { parseStml } from '../src';
 import { formatStml } from '../src/formatter';
 
 describe('Formatter Capture Operator Rules', () => {
-  // Note: We need to parse with preserveCaptureOperators for the formatter to see capture syntax
-  const parseOptions = { preserveCaptureOperators: true };
+  // Parse normally (process captures into tree structure)
+  // The formatter will reconstruct capture operators from metadata
+  const parseOptions = {};  // No preserveCaptureOperators
+  const formatOptions = {}; // STML mode by default, which preserves captures
   
   describe('Forward capture formatting', () => {
     test('single forward capture with short text on same line', () => {
       const input = '<div (>short text';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div (>short text');
     });
 
     test('single forward capture with long text on next line', () => {
       const input = '<div (>this is a very long text that should definitely exceed the 70 character limit and be placed on next line';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div (>\n  this is a very long text that should definitely exceed the 70 character limit and be placed on next line');
     });
 
     test('single forward capture with element child on next line', () => {
       const input = '<parent (><child>content</child>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<parent (>\n  <child>content</child>');
     });
 
     test('multiple forward capture always puts content on next line', () => {
       const input = '<div ((>text';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div ((>\n  text');
     });
 
     test('triple forward capture puts content on next line', () => {
       const input = '<div (((>content here';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div (((>\n  content here');
     });
 
@@ -46,7 +48,7 @@ describe('Formatter Capture Operator Rules', () => {
       // TODO: Fix tokenizer issue with attributes and capture operators
       const input = '<div id="test" (>short';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div id="test" (>short');
     });
 
@@ -54,7 +56,7 @@ describe('Formatter Capture Operator Rules', () => {
       // TODO: Raw content forward capture needs special handling
       const input = '<script! (>console.log("hello");';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<script! (>console.log("hello");');
     });
   });
@@ -63,14 +65,14 @@ describe('Formatter Capture Operator Rules', () => {
     test('backward capture formatting unchanged', () => {
       const input = '<) div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<) div>');
     });
 
     test('multiple backward capture', () => {
       const input = '<))) div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<))) div>');
     });
   });
@@ -79,7 +81,7 @@ describe('Formatter Capture Operator Rules', () => {
     test('sandwich capture with inline text', () => {
       const input = '<= div =>some text';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<= div =>some text');
     });
 
@@ -87,14 +89,14 @@ describe('Formatter Capture Operator Rules', () => {
       // TODO: Multiple element children need proper handling
       const input = '<= parent =><child>text</child><child>more</child>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<= parent =>\n  <child>text</child>\n  <child>more</child>');
     });
 
     test('empty sandwich capture', () => {
       const input = '<= div =>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<= div =>');
     });
   });
@@ -103,28 +105,28 @@ describe('Formatter Capture Operator Rules', () => {
     test('fragment gets blank lines around it', () => {
       const input = '<div>before</div><#>fragment content</#><div>after</div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div>before</div>\n\n<#>fragment content</#>\n\n<div>after</div>');
     });
 
     test('fragment with id gets blank lines', () => {
       const input = '<div>before</div><#section>content</#><div>after</div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div>before</div>\n\n<#section>content</#>\n\n<div>after</div>');
     });
 
     test('adjacent fragments get blank lines between them', () => {
       const input = '<#>first</#><#>second</#>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<#>first</#>\n\n<#>second</#>');
     });
 
     test('fragment at start of document', () => {
       const input = '<#>fragment</#><div>after</div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<#>fragment</#>\n\n<div>after</div>');
     });
   });
@@ -133,21 +135,21 @@ describe('Formatter Capture Operator Rules', () => {
     test('transclusion gets blank lines around it', () => {
       const input = '<div>before</div><<.selector>><div>after</div>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<div>before</div>\n\n<<.selector>>\n\n<div>after</div>');
     });
 
     test('adjacent transclusions get blank lines', () => {
       const input = '<<#first>><<#second>>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<<#first>>\n\n<<#second>>');
     });
 
     test('transclusion between fragments', () => {
       const input = '<#>fragment</#><<selector>><#>another</#>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<#>fragment</#>\n\n<<selector>>\n\n<#>another</#>');
     });
   });
@@ -156,14 +158,14 @@ describe('Formatter Capture Operator Rules', () => {
     test('forward capture with nested forward captures', () => {
       const input = '<outer (><inner (>text';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<outer (>\n  <inner (>text');
     });
 
     test('document with mixed elements, fragments, and transclusions', () => {
       const input = '<header>top</header><#>fragment content</#><<.include>><footer>bottom</footer>';
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe('<header>top</header>\n\n<#>fragment content</#>\n\n<<.include>>\n\n<footer>bottom</footer>');
     });
 
@@ -172,7 +174,7 @@ describe('Formatter Capture Operator Rules', () => {
       const text = 'x'.repeat(62);
       const input = `<div (>${text}`;
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe(`<div (>${text}`);
     });
 
@@ -181,7 +183,7 @@ describe('Formatter Capture Operator Rules', () => {
       const text = 'x'.repeat(64);  // 7 + 64 = 71 chars total
       const input = `<div (>${text}`;
       const doc = parseStml(input, parseOptions);
-      const formatted = formatStml(doc);
+      const formatted = formatStml(doc, formatOptions);
       expect(formatted).toBe(`<div (>\n  ${text}`);
     });
   });
