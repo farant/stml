@@ -83,7 +83,7 @@ describe('Golden Path Integration Tests', () => {
   </#>
 </root>`;
       
-      const doc = parseStml(nested, { preserveCaptureOperators: true });
+      const doc = parseStml(nested);
       const formatted = formatStml(doc);
       
       // Should preserve structure
@@ -133,7 +133,7 @@ describe('Golden Path Integration Tests', () => {
     test('empty capture operators', () => {
       const empty = '<div (>';
       
-      const doc = parseStml(empty, { preserveCaptureOperators: true });
+      const doc = parseStml(empty);
       const formatted = formatStml(doc);
       
       // Should handle gracefully

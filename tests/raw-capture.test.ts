@@ -160,15 +160,15 @@ second line`;
     expect(span?.parent()?.tagName()).toBe('div');
   });
 
-  test('serialization preserves raw content', () => {
+  test('serialization preserves raw content and capture operators', () => {
     const stml = `<code! ((>const x = 5;
 const y = 10;`;
     
     const doc = S(stml);
     const output = doc.toString();
     
-    // Raw capture tags serialize with ! to preserve raw nature
-    expect(output).toContain('<code!>const x = 5;\nconst y = 10;</code>');
+    // Raw capture tags now preserve the capture operator for round-trip
+    expect(output).toBe(stml);
   });
 
   test('large capture count captures all available lines', () => {

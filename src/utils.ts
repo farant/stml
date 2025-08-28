@@ -396,7 +396,7 @@ function serializeCaptureElement(node: ElementNode, indent: number = 0, mode: 's
       
       // For forward capture with no children, check if we need to include the next sibling
       if (node.children.length === 0) {
-        // Check if there's a text sibling immediately after (when preserveCaptureOperators is true)
+        // Check if there's a text sibling immediately after
         const parent = node.parent;
         if (parent && 'children' in parent) {
           const nodeIndex = parent.children.indexOf(node);
@@ -434,7 +434,7 @@ function serializeCaptureElement(node: ElementNode, indent: number = 0, mode: 's
     case 'sandwich': {
       // Sandwich capture: <= tag =>
       
-      // Check for no children but a text sibling (when preserveCaptureOperators is true)
+      // Check for no children but a text sibling
       if (node.children.length === 0) {
         const parent = node.parent;
         if (parent && 'children' in parent) {

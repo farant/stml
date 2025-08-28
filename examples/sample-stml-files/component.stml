@@ -1,0 +1,21 @@
+<components>
+  <button labels="ui::button primary" type="submit">
+    Submit
+  </button>
+  
+  <button labels="ui::button secondary">
+    Cancel
+  </button>
+  
+  <form labels="ui::form" method="post">
+    <input type="text" labels="ui::form::input" required/>
+    <input type="email" labels="ui::form::input" required/>
+    <textarea labels="ui::form::textarea"></textarea>
+    <button type="submit" labels="ui::button primary">Send</button>
+  </form>
+  
+  <svg:graphics>
+    <svg:circle cx="50" cy="50" r="40" fill="blue"/>
+    <svg:rect x="10" y="10" width="80" height="60" fill="red"/>
+  </svg:graphics>
+</components>

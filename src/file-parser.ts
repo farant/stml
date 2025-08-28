@@ -142,13 +142,25 @@ export function parseFileTransclusionSelector(selector: string): {
 
 /**
  * Resolve a file path relative to the current file context
+ * Security: Only allows ./ relative paths, no .. or absolute paths
  */
 export function resolveFilePath(
   filePath: string,
   context: FileContext
 ): string {
+  // Security check: disallow absolute paths
   if (path.isAbsolute(filePath)) {
-    return filePath;
+    throw new Error(`Security: Absolute paths not allowed in file transclusion: ${filePath}`);
+  }
+  
+  // Security check: disallow parent directory traversal
+  if (filePath.includes('..')) {
+    throw new Error(`Security: Parent directory traversal not allowed in file transclusion: ${filePath}`);
+  }
+  
+  // Security check: must start with ./
+  if (!filePath.startsWith('./')) {
+    throw new Error(`Security: File paths must start with './': ${filePath}`);
   }
   
   // Resolve relative to the directory of the current file

@@ -11,6 +11,9 @@ import {
   parseStmlWithContext,
   StmlParser
 } from '../src';
+import { addTaxonomyCommand } from './commands/taxonomy';
+import { addCombineCommand } from './commands/combine';
+import { addFolderQueryCommand } from './commands/folder-query';
 
 const program = new Command();
 
@@ -469,6 +472,11 @@ function printTree(node: any, depth: number = 0) {
     console.log(`${indent}${prefix}<!-- ${preview} -->`);
   }
 }
+
+// Add new commands
+addTaxonomyCommand(program);
+addCombineCommand(program);
+addFolderQueryCommand(program);
 
 // Parse arguments
 program.parse(process.argv);

@@ -1,0 +1,108 @@
+<taxonomy>
+  <summary documents="1" elements="34" />
+  <tags>
+    <tag:bench count="1">
+      <required-attributes (>
+        <attr:name count="1" values="active-work" />
+      <parents (>
+        <tag:workshop />
+    </tag:bench>
+    <tag:blocked-by count="1" (>
+      <parents (>
+        <tag:task />
+    </tag:blocked-by>
+    <tag:compost-bin count="1">
+      <required-attributes (>
+        <attr:name count="1" values="completed-learned" />
+      <required-children (>
+        <tag:task count="1" />
+      <parents (>
+        <tag:workshop />
+    </tag:compost-bin>
+    <tag:covenant count="1" (>
+      <parents (>
+        <tag:workshop />
+    </tag:covenant>
+    <tag:description count="6" (>
+      <parents (>
+        <tag:task />
+    </tag:description>
+    <tag:desire-lines count="1">
+      <required-attributes (>
+        <attr:name count="1" values="emerging-patterns" />
+      <required-children (>
+        <tag:pattern count="1" />
+      <parents (>
+        <tag:workshop />
+    </tag:desire-lines>
+    <tag:evidence count="5" (>
+      <parents (>
+        <tag:task />
+    </tag:evidence>
+    <tag:gradient count="2" (>
+      <parents (>
+        <tag:task />
+    </tag:gradient>
+    <tag:gradient-potential count="1" (>
+      <parents (>
+        <tag:task />
+    </tag:gradient-potential>
+    <tag:lumber-rack count="1">
+      <required-attributes (>
+        <attr:name count="1" values="ready-work" />
+      <required-children (>
+        <tag:task count="1" />
+      <parents (>
+        <tag:workshop />
+    </tag:lumber-rack>
+    <tag:needs count="1" (>
+      <parents (>
+        <tag:task />
+    </tag:needs>
+    <tag:next count="1" (>
+      <parents (>
+        <tag:task />
+    </tag:next>
+    <tag:pattern count="5" (>
+      <parents (>
+        <tag:desire-lines />
+    </tag:pattern>
+    <tag:task count="6">
+      <required-attributes>
+        <attr:id count="6" values="gradient-museum-expansion, capture-edge-cases, refactor-phase-3" more="3" />
+        <attr:status count="6" values="unclaimed, completed" />
+      </required-attributes>
+      <optional-attributes>
+        <attr:completed count="1" values="2025-08-17" />
+        <attr:wright count="1" values="claude" />
+      </optional-attributes>
+      <required-children (>
+        <tag:description count="6" />
+      <optional-children>
+        <tag:blocked-by count="1" />
+        <tag:evidence count="3" />
+        <tag:gradient count="1" />
+        <tag:gradient-potential count="1" />
+        <tag:needs count="1" />
+        <tag:next count="1" />
+      </optional-children>
+      <parents>
+        <tag:compost-bin />
+        <tag:lumber-rack />
+      </parents>
+    </tag:task>
+    <tag:workshop count="1">
+      <required-attributes>
+        <attr:last-actor count="1" values="francisarant" />
+        <attr:last-touch count="1" values="2025-08-17T03:53:20.368Z" />
+      </required-attributes>
+      <required-children>
+        <tag:bench count="1" />
+        <tag:compost-bin count="1" />
+        <tag:covenant count="1" />
+        <tag:desire-lines count="1" />
+        <tag:lumber-rack count="1" />
+      </required-children>
+    </tag:workshop>
+  </tags>
+</taxonomy>

@@ -13,7 +13,6 @@ export interface FormatOptions {
   sortAttributes?: boolean;  // Sort attributes alphabetically
   indentAttributes?: boolean;  // Put each attribute on new line if many
   attributeIndent?: number | string;  // Additional indent for attributes
-  preserveCaptureOperators?: boolean;  // Keep capture operators as-is (don't auto-convert)
   autoForwardCapture?: boolean;  // Auto-convert single-child to forward capture (default true)
 }
 
@@ -25,7 +24,6 @@ export const DEFAULT_FORMAT_OPTIONS: FormatOptions = {
   compactSelfClosing: false,
   sortAttributes: false,
   indentAttributes: false,
-  preserveCaptureOperators: false,
   autoForwardCapture: false,  // Don't auto-convert to capture operators by default
 };
 
@@ -114,8 +112,7 @@ export class StmlFormatter {
       
       // Check if this is a capture element that will consume the next sibling(s)
       // But only if we're not already inside a capture context
-      // AND only if we're NOT preserving capture operators (when preserving, they're just markers)
-      if (!skipCaptureLogic && !this.options.preserveCaptureOperators && child?.type === NodeType.Element) {
+      if (!skipCaptureLogic && child?.type === NodeType.Element) {
         const element = child as ElementNode;
         if ((element.captureDirection === 'forward' || element.captureDirection === 'sandwich') && 
             element.children.length === 0) {
@@ -299,11 +296,11 @@ export class StmlFormatter {
       case 'forward': {
         const captureOp = '('.repeat(captureCount);
         
-        // Check if content is in children or next siblings (for preserveCaptureOperators mode)
+        // Check if content is in children or next siblings
         let contentToCapture: AnyStmlNode[] = [];
         
         if (node.children.length === 0) {
-          // Look for next siblings when preserveCaptureOperators is true
+          // Look for next siblings
           const parent = node.parent;
           if (parent && 'children' in parent) {
             const nodeIndex = parent.children.indexOf(node);

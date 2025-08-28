@@ -1,0 +1,29 @@
+<page labels="ui::page home">
+  <#header>
+    <nav labels="ui::navigation primary">
+      <a href="/" labels="ui::link active">Home</a>
+      <a href="/about" labels="ui::link">About</a>
+      <a href="/contact" labels="ui::link">Contact</a>
+    </nav>
+  </#>
+  
+  <main labels="ui::content">
+    <<#header>>
+    <article labels="content::article featured">
+      <h1 id="title">Welcome to STML</h1>
+      <p class="intro">This is a powerful markup language.</p>
+      <section labels="content::section">
+        <h2>Features</h2>
+        <ul>
+          <li>Fragments</li>
+          <li>Transclusion</li>
+          <li>Capture operators</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  
+  <#footer>
+    <p labels="ui::footer::text">© 2025 Example Corp</p>
+  </#>
+</page>

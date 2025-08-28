@@ -5,7 +5,7 @@ import { formatStml } from '../src/formatter';
 describe('Formatter Capture Operator Rules', () => {
   // Parse normally (process captures into tree structure)
   // The formatter will reconstruct capture operators from metadata
-  const parseOptions = {};  // No preserveCaptureOperators
+  const parseOptions = {};
   const formatOptions = {}; // STML mode by default, which preserves captures
   
   describe('Forward capture formatting', () => {
@@ -53,13 +53,12 @@ describe('Formatter Capture Operator Rules', () => {
     });
 
     test('forward capture with raw content', () => {
-      // Raw content with capture operators: capture happens at tokenizer level
-      // The formatter doesn't preserve the capture operator syntax
+      // Raw content with capture operators now preserves the capture operator syntax
       const input = '<script! (>console.log("hello");';
       const doc = parseStml(input, parseOptions);
       const formatted = formatStml(doc, formatOptions);
-      // The content is captured but formatted as regular raw content
-      expect(formatted).toBe('<script!>console.log("hello");</script>');
+      // The capture operator is now preserved for round-trip
+      expect(formatted).toBe(input);
     });
   });
 

@@ -1,0 +1,30 @@
+<page labels="ui::page about">
+  <#header>
+    <nav labels="ui::navigation primary">
+      <a href="/" labels="ui::link">Home</a>
+      <a href="/about" labels="ui::link active">About</a>
+      <a href="/contact" labels="ui::link">Contact</a>
+    </nav>
+  </#>
+  
+  <main labels="ui::content">
+    <<#header>>
+    <article labels="content::article">
+      <h1>About Us</h1>
+      <p>Learn more about our mission.</p>
+      <section labels="content::section team">
+        <h2 id="team">Our Team</h2>
+        <div labels="ui::card">
+          <h3>Alice</h3>
+          <p role="CEO">Chief Executive Officer</p>
+        </div>
+        <div labels="ui::card">
+          <h3>Bob</h3>
+          <p role="CTO">Chief Technology Officer</p>
+        </div>
+      </section>
+    </article>
+  </main>
+  
+  <<#footer>>
+</page>

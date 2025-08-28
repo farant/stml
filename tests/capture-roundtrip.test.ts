@@ -29,22 +29,20 @@ describe('Capture Operator Round-tripping', () => {
     });
     
     test('forward capture with raw content', () => {
-      // Raw content with capture operators works differently:
-      // The capture happens at tokenizer level, not parser level
-      // So captureDirection won't be set, but content is captured
+      // Raw content with capture operators now preserves round-trip correctly
       const input = '<tag! (>raw content';
       const doc = parseStml(input);
       
-      // The element is raw, but doesn't have captureDirection
-      // because the capture was handled by the tokenizer
+      // The element is raw and has captureDirection set
       expect(doc.rootElement?.isRawContent).toBe(true);
+      expect(doc.rootElement?.captureDirection).toBe('forward');
+      expect(doc.rootElement?.captureCount).toBe(1);
       expect(doc.rootElement?.children.length).toBe(1);
       expect((doc.rootElement?.children[0] as any).content).toBe('raw content');
       
-      // However, the output won't match because the formatter
-      // doesn't know this was originally a capture
+      // The output should now match the input (round-trip preserved)
       const output = toStmlString(doc);
-      expect(output).toBe('<tag!>raw content</tag>');
+      expect(output).toBe(input);
     });
   });
   

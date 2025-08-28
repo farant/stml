@@ -14,9 +14,12 @@ describe('File-based Transclusion', () => {
     test('should identify file selectors (has slash, no spaces)', () => {
       // File selectors - have slash and no spaces
       expect(isFileSelector('./example.stml')).toBe(true);
+      expect(isFileSelector('./components/header.stml')).toBe(true);
+      expect(isFileSelector('./file.txt')).toBe(true);
+      
+      // These still get identified as file selectors but will be blocked at load time
       expect(isFileSelector('../components/header.stml')).toBe(true);
       expect(isFileSelector('/absolute/path/file.stml')).toBe(true);
-      expect(isFileSelector('./file.txt')).toBe(true);
       
       // Not file selectors - no slash
       expect(isFileSelector('.class-selector')).toBe(false);
@@ -39,9 +42,14 @@ describe('File-based Transclusion', () => {
       expect(result.filePath).toBe('./example.stml');
       expect(result.innerSelector).toBe('#header');
       
-      // File with class selector
+      // File with class selector (will be blocked at load time)
       result = parseFileTransclusionSelector('../components/button.stml .primary');
       expect(result.filePath).toBe('../components/button.stml');
+      expect(result.innerSelector).toBe('.primary');
+      
+      // Allowed path with class selector
+      result = parseFileTransclusionSelector('./components/button.stml .primary');
+      expect(result.filePath).toBe('./components/button.stml');
       expect(result.innerSelector).toBe('.primary');
       
       // File with complex selector
@@ -224,6 +232,61 @@ describe('File-based Transclusion', () => {
       // Check file transclusions
       expect(html).toContain('Welcome to STML');
       expect(html).toContain('Quick Links');
+    });
+  });
+  
+  describe('Security restrictions', () => {
+    test('should block absolute paths', () => {
+      const { resolveFilePath } = require('../src/file-parser');
+      const context = { currentFile: '/test/file.stml', cwd: '/test' };
+      
+      expect(() => {
+        resolveFilePath('/etc/passwd', context);
+      }).toThrow('Absolute paths not allowed');
+    });
+    
+    test('should block parent directory traversal', () => {
+      const { resolveFilePath } = require('../src/file-parser');
+      const context = { currentFile: '/test/file.stml', cwd: '/test' };
+      
+      expect(() => {
+        resolveFilePath('../../../etc/passwd', context);
+      }).toThrow('Parent directory traversal not allowed');
+      
+      expect(() => {
+        resolveFilePath('./foo/../../../bar', context);
+      }).toThrow('Parent directory traversal not allowed');
+    });
+    
+    test('should require ./ prefix', () => {
+      const { resolveFilePath } = require('../src/file-parser');
+      const context = { currentFile: '/test/file.stml', cwd: '/test' };
+      
+      expect(() => {
+        resolveFilePath('file.stml', context);
+      }).toThrow('File paths must start with');
+      
+      expect(() => {
+        resolveFilePath('components/button.stml', context);
+      }).toThrow('File paths must start with');
+    });
+    
+    test('should allow valid ./ paths', () => {
+      const { resolveFilePath } = require('../src/file-parser');
+      const context = { currentFile: '/test/file.stml', cwd: '/test' };
+      
+      // These should work
+      expect(() => {
+        resolveFilePath('./file.stml', context);
+      }).not.toThrow();
+      
+      expect(() => {
+        resolveFilePath('./components/button.stml', context);
+      }).not.toThrow();
+      
+      expect(() => {
+        resolveFilePath('./deep/nested/path/file.stml', context);
+      }).not.toThrow();
     });
   });
 });
